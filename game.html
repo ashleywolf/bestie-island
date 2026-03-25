@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bestie Island</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap');
+    :root {
+      --bg-color: #0f0f23;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --primary: #ff6b6b;
+      --secondary: #ffd93d;
+      --tertiary: #6bcb77;
+      --text: #e8e8e8;
+      --muted: #888;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, rgba(255,107,107,0.08), transparent 45%),
+        radial-gradient(circle at bottom, rgba(107,203,119,0.08), transparent 40%), var(--bg-color);
+      color: var(--text); min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center; padding: 1.5rem;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0;
+      background: url('data:image/svg+xml,%3Csvg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Ccircle cx="10" cy="10" r="1" fill="rgba(255,255,255,0.05)"/%3E%3C/svg%3E') repeat;
+      opacity: 0.8; pointer-events: none;
+    }
+    h1,h2,h3,h4,h5 { font-family: 'Oswald', sans-serif; letter-spacing: 1px; }
+    button {
+      font-family: inherit; cursor: pointer; border: none; border-radius: 999px;
+      padding: 0.9rem 1.8rem; font-weight: 600; font-size: 1rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease; min-height: 44px;
+      background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid rgba(255,255,255,0.2);
+    }
+    button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,107,107,0.3); }
+    button.primary { background: linear-gradient(135deg, var(--primary), #ff9770); color: #1b1b33; border: none; }
+    .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+    .layout-shell { width: 100%; max-width: 900px; position: relative; z-index: 1; }
+    .card {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px;
+      padding: 1.5rem; box-shadow: 0 20px 50px rgba(0,0,0,0.35); backdrop-filter: blur(10px);
+      animation: fadeIn 0.6s ease both;
+    }
+    .game-shell { display: flex; flex-direction: column; gap: 1.5rem; }
+    .top-bar {
+      position: sticky; top: 0; z-index: 5;
+      background: rgba(15,15,35,0.95); backdrop-filter: blur(12px);
+      border-radius: 20px; padding: 1rem 1.5rem; box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    }
+    .top-bar-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; font-weight:600; letter-spacing:1px; }
+    .drama-meter {
+      position: relative; background: rgba(255,255,255,0.05); border-radius: 999px;
+      height: 18px; width: 280px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15);
+    }
+    .drama-meter-fill {
+      height: 100%; width: 30%; border-radius: inherit;
+      background: linear-gradient(90deg, #3a86ff, #6bcb77, #ffd93d, #ff6b6b);
+      transition: width 0.6s ease; box-shadow: 0 0 15px rgba(255,107,107,0.6);
+    }
+    .drama-meter-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700; text-shadow:0 0 6px rgba(0,0,0,0.6); }
+    .drama-meter.low .drama-meter-fill { background: linear-gradient(90deg, #3a86ff, #4cc9f0); box-shadow: none; }
+    .drama-meter.high .drama-meter-fill { animation: dramaPulse 1.2s infinite; }
+    .phase-dots { margin-top:1rem; display:flex; gap:0.5rem; justify-content:center; }
+    .phase-dot { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,0.2); transition:transform 0.3s ease, background 0.3s ease; }
+    .phase-dot.active { background: var(--secondary); transform: scale(1.3); }
+    .phase-dot.done { background: var(--tertiary); }
+    .phase-container { display: none; flex-direction: column; gap: 1rem; }
+    .phase-container.active { display: flex; animation: fadeIn 0.8s ease both; }
+    .contestant-avatars { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; text-transform: uppercase; border: 2px solid rgba(255,255,255,0.4);
+      font-size: 0.85rem;
+    }
+    .avatar.eliminated { opacity: 0.3; position: relative; }
+    .avatar.eliminated::after { content: "\2716"; position: absolute; color: var(--primary); font-size: 1.2rem; }
+    .decision-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .decision-card {
+      border-left: 5px solid var(--primary); padding: 1rem; border-radius: 16px;
+      background: rgba(0,0,0,0.35); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative; cursor: pointer;
+    }
+    .decision-card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(255,107,107,0.25); }
+    .decision-card.selected { border-color: var(--secondary); box-shadow: 0 0 20px rgba(255,217,61,0.5); }
+    .decision-impact { position:absolute; top:0.5rem; right:0.5rem; background:rgba(255,217,61,0.2); border-radius:999px; padding:0.2rem 0.6rem; font-size:0.8rem; }
+    .challenge-header { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; }
+    .challenge-badge { border-radius:999px; padding:0.3rem 0.9rem; background:rgba(255,217,61,0.2); font-size:0.85rem; }
+    .participant-list { display:flex; flex-wrap:wrap; gap:0.6rem; }
+    .participant { display:flex; align-items:center; gap:0.5rem; padding:0.4rem 0.8rem; border-radius:999px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); font-size:0.9rem; }
+    .play-by-play { margin-top:1rem; display:flex; flex-direction:column; gap:0.6rem; }
+    .play-line { opacity:0; animation: fadeIn 0.8s ease forwards; }
+    .winner-badge {
+      border: 2px solid var(--secondary); padding: 0.6rem 1rem; border-radius: 12px;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,217,61,0.15); animation: shimmer 2.5s linear infinite;
+    }
+    .drama-events { display:flex; flex-direction:column; gap:1rem; }
+    .drama-card {
+      display:flex; gap:1rem; align-items:center; padding:1rem; border-radius:18px;
+      background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+      opacity:0; animation: slideUp 0.8s forwards;
+    }
+    .drama-card .drama-card-body { flex: 1; }
+    .relationship-badge { background:rgba(255,255,255,0.08); padding:0.2rem 0.6rem; border-radius:0.6rem; font-size:0.85rem; display:inline-block; margin-right:0.4rem; margin-top:0.3rem; }
+    .confessional-stage {
+      border-radius:30px; background:rgba(6,6,20,0.9); border:1px solid rgba(255,255,255,0.12);
+      padding:2rem; text-align:center; position:relative; box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+    }
+    .confessional-stage::before { content:""; position:absolute; inset:0; border-radius:inherit; border:3px solid rgba(255,255,255,0.1); pointer-events:none; box-shadow:0 0 40px rgba(0,0,0,0.9); }
+    .confessional-stage::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 49%, rgba(255,255,255,0.04) 50%, transparent 51%); background-size:100% 4px; opacity:0.3; animation:scanline 4s linear infinite; pointer-events:none; border-radius:inherit; }
+    .confessional-label { position:absolute; top:1.2rem; left:1.6rem; font-size:0.85rem; letter-spacing:3px; color:var(--secondary); display:flex; align-items:center; gap:0.4rem; }
+    .confessional-label::before { content:"\25CF"; color:var(--primary); animation: pulse 1.2s ease-in-out infinite; }
+    .confessional-avatar {
+      width:130px; height:130px; border-radius:50%; margin:1.5rem auto 0.5rem;
+      background:linear-gradient(135deg, rgba(255,217,61,0.3), rgba(255,107,107,0.2));
+      border:4px solid rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center;
+      font-size:2.5rem; font-weight:700;
+    }
+    .confessional-text { font-size:1.2rem; font-style:italic; margin:1rem auto 1.5rem; max-width:520px; line-height:1.6; }
+    .confessional-mood { font-size:1.1rem; color:var(--muted); }
+    .screenshot-hint { position:absolute; top:1.2rem; right:1.5rem; font-size:1.2rem; opacity:0.4; }
+    .tribal-council {
+      padding:2rem; border-radius:24px;
+      background: radial-gradient(circle at top, rgba(255,107,107,0.3), rgba(0,0,0,0.6)),
+        linear-gradient(145deg, rgba(20,0,0,0.8), rgba(60,10,10,0.7));
+      border:1px solid rgba(255,255,255,0.08);
+    }
+    .vote-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:1rem; perspective:1000px; }
+    .vote-card { height:120px; border-radius:16px; position:relative; transform-style:preserve-3d; transition:transform 0.8s; }
+    .vote-card.flip { transform: rotateY(180deg); }
+    .vote-face {
+      position:absolute; inset:0; border-radius:inherit; display:flex; align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); backface-visibility:hidden;
+      padding:1rem; text-align:center; flex-direction:column;
+    }
+    .vote-back { font-size:2rem; }
+    .vote-front { transform: rotateY(180deg); font-size:0.95rem; }
+    .vote-tally { margin-top:1.5rem; display:flex; flex-direction:column; gap:0.6rem; }
+    .tally-row { display:flex; align-items:center; gap:0.5rem; }
+    .tally-name { min-width:80px; font-size:0.9rem; text-align:right; }
+    .tally-bar { flex:1; height:12px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; }
+    .tally-fill { height:100%; width:0%; background:linear-gradient(90deg, var(--primary), #ff9770); transition:width 0.4s ease; border-radius:inherit; }
+    .tally-count { min-width:30px; font-size:0.85rem; }
+    .elimination-flash {
+      padding:1.5rem; border-radius:18px; border:1px solid rgba(255,107,107,0.3);
+      background:rgba(255,107,107,0.1); animation: glitch 3s infinite; margin-top:1rem; text-align:center;
+    }
+    .elimination-flash h3 { color: var(--primary); margin: 0 0 0.5rem; }
+    .elimination-flash .exit-quote { font-style:italic; color:var(--muted); margin-top:0.5rem; }
+    .finale-stage {
+      border-radius:26px; padding:2rem;
+      background:linear-gradient(135deg, rgba(255,217,61,0.25), rgba(255,107,107,0.15));
+      border:1px solid rgba(255,255,255,0.15); position:relative; overflow:hidden;
+    }
+    .finale-stage::after, .finale-stage::before { content:""; position:absolute; top:-20%; width:4px; height:140%; background:rgba(255,255,255,0.15); left:20%; animation:confetti 6s linear infinite; }
+    .finale-stage::before { left:70%; animation-delay:-3s; }
+    .winner-card { text-align:center; padding:1.5rem; border-radius:20px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); animation:shimmer 3s linear infinite; }
+    .winner-avatar-big {
+      width:140px; height:140px; border-radius:50%; margin:0 auto 1rem;
+      border:4px solid var(--secondary); display:flex; align-items:center; justify-content:center; font-size:2.8rem;
+    }
+    .stats-grid { margin-top:1.5rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:1rem; }
+    .stat-card, .superlative-card { padding:1rem; border-radius:16px; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.1); }
+    .superlatives { margin-top:1.5rem; display:grid; gap:1rem; }
+    .action-row { margin-top:1.5rem; display:flex; flex-wrap:wrap; gap:1rem; justify-content:center; }
+    .hidden { display: none !important; }
+    .episode-title-text { color: var(--secondary); text-shadow: 0 0 20px rgba(255,217,61,0.5); font-size: clamp(1.5rem, 4vw, 2.5rem); }
+    .result-message { padding:1rem; border-radius:12px; background:rgba(255,217,61,0.1); border:1px solid rgba(255,217,61,0.2); margin-top:0.5rem; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes slideUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+    @keyframes cardFlip { from{transform:rotateY(0)} to{transform:rotateY(180deg)} }
+    @keyframes scanline { 0%{background-position:0 -4px} 100%{background-position:0 4px} }
+    @keyframes dramaPulse { 0%{box-shadow:0 0 10px rgba(255,0,0,0.4)} 50%{box-shadow:0 0 25px rgba(255,0,0,0.9)} 100%{box-shadow:0 0 10px rgba(255,0,0,0.4)} }
+    @keyframes shimmer { 0%{box-shadow:0 0 10px rgba(255,217,61,0.2)} 50%{box-shadow:0 0 35px rgba(255,217,61,0.6)} 100%{box-shadow:0 0 10px rgba(255,217,61,0.2)} }
+    @keyframes confetti { 0%{transform:translateY(-20%) rotate(0deg);opacity:0} 10%{opacity:1} 100%{transform:translateY(140%) rotate(360deg);opacity:0} }
+    @keyframes glitch { 0%{text-shadow:2px 0 var(--primary)} 20%{text-shadow:-2px 0 var(--secondary)} 40%{text-shadow:3px 0 var(--primary)} 60%{text-shadow:-3px 0 var(--secondary)} 80%{text-shadow:2px 0 var(--primary)} 100%{text-shadow:none} }
+    @media (max-width:768px) {
+      body { padding:0.75rem; }
+      .top-bar-row { flex-direction:column; align-items:flex-start; }
+      .drama-meter { width:100%; }
+      .confessional-avatar { width:90px; height:90px; font-size:1.8rem; }
+      .confessional-text { font-size:1rem; }
+      .vote-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div class="layout-shell">
+  <section class="game-shell" id="gameShell">
+    <div class="top-bar">
+      <div class="top-bar-row">
+        <div class="episode-label">EPISODE <span id="episodeNumber">1</span></div>
+        <div class="drama-meter" id="dramaMeter">
+          <div class="drama-meter-fill" id="dramaMeterFill" style="width:30%"></div>
+          <div class="drama-meter-label" id="dramaMeterLabel">30 / 100</div>
+        </div>
+        <div class="remaining" id="remainingLabel"></div>
+      </div>
+      <div class="phase-dots" id="phaseDots">
+        <span class="phase-dot active"></span>
+        <span class="phase-dot"></span>
+        <span class="phase-dot"></span>
+        <span class="phase-dot"></span>
+        <span class="phase-dot"></span>
+        <span class="phase-dot"></span>
+      </div>
+    </div>
+    <main class="phase-card card">
+      <div class="phase-container active" id="titleCardPhase"></div>
+      <div class="phase-container" id="producerPhase"></div>
+      <div class="phase-container" id="challengePhase"></div>
+      <div class="phase-container" id="dramaPhase"></div>
+      <div class="phase-container" id="confessionalPhase"></div>
+      <div class="phase-container" id="tribalPhase"></div>
+      <div class="phase-container" id="finalePhase"></div>
+    </main>
+  </section>
+</div>
+<script>
+// ============================================================================
+// CHARACTER GENERATION (GPT-5.4)
+// ============================================================================
+const BESTIE_ARCHETYPES = [
+  "The Villain","The Golden Retriever","The Schemer","The Crybaby","The Wildcard",
+  "Here For Wrong Reasons","Fan Favorite","Chaos Goblin","The Flirt","The Overachiever"
+];
+const BESTIE_ARCHETYPE_INDEX = BESTIE_ARCHETYPES.reduce((m,a,i)=>{m[a]=i;return m},{});
+
+function hashString(input){const str=String(input??"");let hash=5381;for(let i=0;i<str.length;i++)hash=((hash<<5)+hash)+str.charCodeAt(i);return hash>>>0;}
+function mulberry32(seed){let t=seed>>>0;return function(){t+=0x6d2b79f5;let x=Math.imul(t^(t>>>15),1|t);x^=x+Math.imul(x^(x>>>7),61|x);return((x^(x>>>14))>>>0)/4294967296;};}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function randomInt(rng,min,max){return Math.floor(rng()*(max-min+1))+min;}
+function pickUnique(pool,count,seed){const rng=mulberry32(seed);const copy=pool.slice();const picked=[];while(copy.length&&picked.length<count){const i=randomInt(rng,0,copy.length-1);picked.push(copy.splice(i,1)[0]);}return picked;}
+
+const ARCHETYPE_DATA = {
+  "The Villain":{baseStats:{physical:5,social:6,creative:5,scheming:9,loyalty:2},variance:2,
+    catchphrases:[(n)=>`${n}? Sweetie, I'm not stirring the pot. I am the pot.`,()=>"I didn't come here to make friends. I came here to leave people blinking in disbelief.",()=>"If they wanted honesty, they should've cast a documentary. This is a show.",()=>"Everyone else brought sunscreen. I brought plausible deniability."]},
+  "The Golden Retriever":{baseStats:{physical:5,social:9,creative:4,scheming:2,loyalty:9},variance:2,
+    catchphrases:[()=>"I just love everyone here so much. Even the people plotting against me. Growth!",()=>"Can't we all just share the immunity necklace? We can make a sign-up sheet.",()=>"I made friendship bracelets for everyone and one emergency bracelet for conflict.",()=>"If vibes were a challenge, I'd win by unanimous group hug."]},
+  "The Schemer":{baseStats:{physical:4,social:8,creative:6,scheming:9,loyalty:3},variance:2,
+    catchphrases:[()=>"I'm not gossiping. I'm conducting strategic information exchange.",()=>"Every alliance is real to me for at least fifteen minutes.",()=>"If you hear my name in a whisper, that's just the game working.",()=>"I keep receipts, backup receipts, and a secret folder called 'just in case.'"]},
+  "The Crybaby":{baseStats:{physical:3,social:8,creative:5,scheming:4,loyalty:6},variance:2,
+    catchphrases:[()=>"If I cry, it's because I care. And because somebody sighed at me weird near the coconuts.",()=>"My eyes are doing what they need to do for the storyline.",()=>"I came here to compete, but the beach keeps giving me feelings.",()=>"If betrayal burns calories, I'm basically training."]},
+  "The Wildcard":{baseStats:null,variance:0,
+    catchphrases:[()=>"I woke up with a plan, forgot it, and invented a louder one by lunch.",()=>"Do I know what I'm doing? No. Do I support it? Also no.",()=>"Every decision I make is intentional right up until I make a different one.",()=>"Chaos is just strategy wearing flip-flops."]},
+  "Here For Wrong Reasons":{baseStats:{physical:3,social:4,creative:4,scheming:3,loyalty:2},variance:1,
+    catchphrases:[()=>"I'm mostly here for screen time, soft lighting, and maybe a smoothie sponsorship.",()=>"Wait, there are challenges? I thought this was networking with mosquitoes.",()=>"If I win, amazing. If I don't, I still got new profile pictures.",()=>"The right reasons sound exhausting, and I simply respect my limits."]},
+  "Fan Favorite":{baseStats:{physical:7,social:8,creative:7,scheming:6,loyalty:8},variance:2,
+    catchphrases:[()=>"I brought heart, hustle, and a camera-ready smile. You're welcome.",()=>"People trust me because I'm nice. Also because I'm suspiciously good at puzzles.",()=>"I'm giving main-character energy without making it everybody else's problem.",()=>"I play hard, stay kind, and avoid mystery shellfish. That's the system."]},
+  "Chaos Goblin":{baseStats:{physical:4,social:7,creative:8,scheming:9,loyalty:3},variance:2,
+    catchphrases:[()=>"I lit one tiny metaphorical fire and suddenly everybody's calling me disruptive.",()=>"If the plan makes sense, I assume it's a trap.",()=>"I don't pick sides. I pick moments. Loud ones.",()=>"My strategy is to keep the island guessing, including me."]},
+  "The Flirt":{baseStats:{physical:4,social:10,creative:5,scheming:6,loyalty:4},variance:2,
+    catchphrases:[()=>"Half this game is relationships, and lucky for me, I collect those like seashells.",()=>"If charm were currency, I'd own this beach and the gift shop.",()=>"I can start an alliance with eye contact and a well-timed compliment.",()=>"I'm not flirting for strategy. I'm flirting for cardio."]},
+  "The Overachiever":{baseStats:{physical:9,social:6,creative:8,scheming:5,loyalty:7},variance:2,
+    catchphrases:[()=>"I made a spreadsheet in my head, and frankly the rest of you are behind schedule.",()=>"If this challenge has rules, I've already memorized the footnotes.",()=>"I didn't come here to have fun. I came here to execute at a high level.",()=>"Losing builds character. I'd rather build a winning streak."]}
+};
+
+const BEHAVIOR_FLAG_POOL = {
+  "The Villain":["plots during breakfast","treats apologies as side quests","smiles hardest during blindside discussions","always knows one conversation too many"],
+  "The Schemer":["collects secrets like seashells","makes backup alliances for backup alliances","asks innocent questions with dangerous timing","never forgets who said what by the fire pit"],
+  "The Crybaby":["turns minor side-eye into a major emotional event","takes voting confessionals personally","cries, recovers, then cries with better lighting","forms intense bonds before breakfast"],
+  "The Wildcard":["changes alliances mid-sentence","starts arguments they do not remember starting","volunteers for chaos without reading the rules","makes suspiciously confident bad plans","treats impulse as a leadership style"],
+  "Chaos Goblin":["weaponizes boredom","likes the mess more than the prize","starts chaos for narrative symmetry","drops a bombshell, then wanders off for fruit","treats peace and quiet as a personal insult"],
+  "The Flirt":["collects crushes and intel at the same time","treats compliments like lock picks","can turn tension into chemistry in one sentence","leaves every conversation with two more allies"],
+  "The Overachiever":["takes relay races personally","has challenge-face in every situation","acts like beach games are an Olympic qualifier","hears 'fun' and translates it to 'performance review'"]
+};
+
+const COMPATIBILITY_MATRIX = [
+  [[-10,5],[-15,-5],[-5,5],[-10,0],[-10,10],[0,10],[-15,-5],[-15,15],[0,12],[-10,0]],
+  [[-15,-5],[8,18],[-5,5],[10,20],[-5,10],[0,8],[8,18],[-10,10],[6,14],[4,12]],
+  [[-2,6],[-5,5],[-10,0],[-8,2],[-8,8],[2,10],[-8,4],[-12,10],[4,14],[-5,5]],
+  [[-12,-2],[10,20],[-8,2],[4,14],[-5,8],[-2,8],[6,16],[-10,6],[4,14],[-4,8]],
+  [[-10,10],[-5,10],[-8,8],[-5,8],[-15,15],[-10,10],[-5,10],[-15,15],[-5,12],[-10,8]],
+  [[0,10],[0,8],[2,10],[-2,8],[-10,10],[-5,10],[-5,5],[-10,10],[8,18],[-12,-2]],
+  [[-15,-5],[8,18],[-8,4],[6,16],[-5,10],[-5,5],[8,18],[-10,8],[4,12],[2,12]],
+  [[-15,15],[-15,15],[-15,15],[-15,15],[-15,15],[-15,15],[-15,15],[-15,15],[-10,15],[-15,5]],
+  [[5,15],[5,15],[5,15],[6,16],[5,15],[8,18],[5,15],[-10,15],[0,10],[2,12]],
+  [[-10,0],[4,12],[-5,5],[-4,8],[-10,8],[-12,-2],[2,12],[-15,5],[2,12],[-5,8]]
+];
+
+function getCompatibilityRange(from,to){return COMPATIBILITY_MATRIX[BESTIE_ARCHETYPE_INDEX[from]][BESTIE_ARCHETYPE_INDEX[to]];}
+
+function buildStats(archetype,seed){
+  const p=ARCHETYPE_DATA[archetype];const rng=mulberry32(seed);const keys=["physical","social","creative","scheming","loyalty"];
+  if(archetype==="The Wildcard")return{physical:randomInt(rng,1,10),social:randomInt(rng,1,10),creative:randomInt(rng,1,10),scheming:randomInt(rng,1,10),loyalty:randomInt(rng,1,10)};
+  const s={};for(const k of keys){s[k]=clamp(p.baseStats[k]+randomInt(rng,-p.variance,p.variance),1,10);}
+  if(archetype==="The Villain")s.scheming=Math.max(s.scheming,8);
+  if(archetype==="The Golden Retriever")s.loyalty=Math.max(s.loyalty,8);
+  if(archetype==="Fan Favorite"){s.physical=Math.max(s.physical,6);s.social=Math.max(s.social,7);s.loyalty=Math.max(s.loyalty,7);}
+  if(archetype==="The Flirt")s.social=10;
+  if(archetype==="The Overachiever")s.physical=Math.max(s.physical,8);
+  if(archetype==="Chaos Goblin")s.creative=Math.max(s.creative,7);
+  return s;
+}
+function buildBehaviorFlags(arch,seed){const pool=BEHAVIOR_FLAG_POOL[arch];if(!pool||!pool.length)return[];let c=1;if(arch==="The Wildcard"||arch==="Chaos Goblin")c=3;if(arch==="The Villain"||arch==="The Schemer"||arch==="The Flirt")c=2;return pickUnique(pool,c,hashString(`${arch}:${seed}:flags`));}
+function buildCatchphrase(name,arch,seed){const opts=ARCHETYPE_DATA[arch].catchphrases;const choice=opts[hashString(`${name}:${arch}:${seed}:catchphrase`)%opts.length];return typeof choice==="function"?choice(name):choice;}
+function buildColor(seed){return`hsl(${Math.floor((seed*137.508)%360)},${66+(seed%12)}%,${48+((seed>>>4)%12)}%)`;}
+
+function generateCast(nameList){
+  return nameList.map((raw,i)=>{
+    const name=String(raw??"").trim()||`Contestant ${i+1}`;
+    const seed=hashString(name.toLowerCase());
+    const archetype=BESTIE_ARCHETYPES[seed%BESTIE_ARCHETYPES.length];
+    return{id:i,name,archetype,stats:buildStats(archetype,seed),catchphrase:buildCatchphrase(name,archetype,seed),
+      color:buildColor(seed),initial:name.charAt(0).toUpperCase(),eliminated:false,immunityCount:0,
+      dramaScore:0,backstabCount:0,behaviorFlags:buildBehaviorFlags(archetype,seed),challengeWins:0,challengeBoost:0};
+  });
+}
+
+class RelationshipMatrix{
+  constructor(cast){this.cast=cast.slice();this.size=cast.length;this.currentEpisode=0;
+    this.matrix=Array.from({length:this.size},()=>Array(this.size).fill(0));
+    this.logs=Array.from({length:this.size},()=>Array.from({length:this.size},()=>[]));
+    this._initialize();
+  }
+  setEpisode(n){this.currentEpisode=Number.isFinite(n)?n:this.currentEpisode;}
+  _validateId(id){if(!Number.isInteger(id)||id<0||id>=this.size)throw new RangeError(`Invalid cast id: ${id}`);}
+  _initialize(){
+    for(let i=0;i<this.size;i++)for(let j=0;j<this.size;j++){
+      if(i===j){this.matrix[i][j]=100;continue;}
+      const s=this._buildInitialScore(i,j);this.matrix[i][j]=s;
+      this.logs[i][j].push({delta:s,reason:this._buildInitialReason(i,j,s),episode:0});
+    }
+  }
+  _buildInitialScore(a,b){
+    const ca=this.cast[a],cb=this.cast[b];const[min,max]=getCompatibilityRange(ca.archetype,cb.archetype);
+    const rng=mulberry32(hashString(`${ca.name}->${cb.name}->initial-relationship`));
+    let s=randomInt(rng,min,max);
+    if(ca.archetype==="The Golden Retriever")s+=2;if(ca.archetype==="The Villain")s-=2;if(ca.archetype==="The Flirt")s+=3;
+    if(ca.archetype==="The Crybaby"&&(cb.archetype==="The Villain"||cb.archetype==="The Schemer"))s-=2;
+    if(ca.archetype==="The Overachiever"&&cb.archetype==="Here For Wrong Reasons")s-=4;
+    if(ca.archetype==="Here For Wrong Reasons"&&cb.archetype==="The Flirt")s+=2;
+    if(cb.archetype==="Chaos Goblin")s+=randomInt(rng,-4,4);
+    return clamp(s,-100,100);
+  }
+  _buildInitialReason(a,b,s){
+    const na=this.cast[a].name,nb=this.cast[b].name;
+    if(s>=15)return`${na} and ${nb} had immediate beach-bestie chemistry.`;
+    if(s>=6)return`${na} got a solid first impression from ${nb}.`;
+    if(s>=-4)return`${na} isn't sure what to make of ${nb} yet.`;
+    if(s>=-14)return`${na} clocked bad vibes from ${nb} on day one.`;
+    return`${na} started beef with ${nb} before the coconuts were even opened.`;
+  }
+  getRelationship(a,b){this._validateId(a);this._validateId(b);return this.matrix[a][b];}
+  modifyRelationship(a,b,delta,reason="general island nonsense"){
+    this._validateId(a);this._validateId(b);if(a===b)return this.matrix[a][b];
+    const cur=this.matrix[a][b],next=clamp(cur+Math.round(delta),-100,100),applied=next-cur;
+    this.matrix[a][b]=next;this.logs[a][b].push({delta:applied,reason,episode:this.currentEpisode});return next;
+  }
+  getAlliances(){
+    const r=[];for(let i=0;i<this.size;i++)for(let j=i+1;j<this.size;j++){
+      const ab=this.matrix[i][j],ba=this.matrix[j][i];
+      if(ab>50&&ba>50)r.push({ids:[i,j],pair:[this.cast[i],this.cast[j]],mutualTrust:Math.round((ab+ba)/2)});
+    }return r;
+  }
+  getRivalries(){
+    const r=[];for(let i=0;i<this.size;i++)for(let j=i+1;j<this.size;j++){
+      const ab=this.matrix[i][j],ba=this.matrix[j][i];
+      if(ab<-30||ba<-30)r.push({ids:[i,j],pair:[this.cast[i],this.cast[j]],aToB:ab,bToA:ba,worstScore:Math.min(ab,ba),mutual:ab<-30&&ba<-30});
+    }return r;
+  }
+  getMostTrusted(id){this._validateId(id);let best=null,bs=-Infinity;for(let o=0;o<this.size;o++){if(o===id||this.cast[o].eliminated)continue;if(this.matrix[id][o]>bs){bs=this.matrix[id][o];best=o;}}return best===null?null:this.cast[best];}
+  getMostHated(id){this._validateId(id);let worst=null,ws=Infinity;for(let o=0;o<this.size;o++){if(o===id||this.cast[o].eliminated)continue;if(this.matrix[id][o]<ws){ws=this.matrix[id][o];worst=o;}}return worst===null?null:this.cast[worst];}
+}
+
+// ============================================================================
+// EPISODE ENGINE (Gemini 3 Pro)
+// ============================================================================
+class EpisodeEngine {
+  constructor(cast,relationships){this.cast=cast;this.relationships=relationships;this.currentEpisode=1;this.currentPhase='title';this.phases=['title','producer','challenge','drama','confessional','tribal','finale'];}
+  getActiveCast(){return this.cast.filter(c=>!c.eliminated);}
+  generateEpisodeTitle(ep){
+    const ac=this.getActiveCast();const rando=ac[Math.floor(Math.random()*ac.length)].name;
+    const titles=["Trouble in Paradise",`The ${rando} Situation`,"Betrayal at Sunset",`Who Invited ${rando}?`,"The Alliance Crumbles","Coconuts and Consequences",`Nobody Asked ${rando}`,`${rando} Didn't See It Coming`,"Lines in the Sand","Secrets, Lies, and Mangos","The Blindside",`Don't Trust ${rando}`,"Drawing Rocks","Fire and Fury",`The Downfall of ${rando}`,"A Knife in the Back","Chaos on the Coast","The Great Coconut Heist","Whispers in the Jungle","Emotional Baggage Claim",`Why is ${rando} Crying?`];
+    return titles[Math.floor(Math.random()*titles.length)];
+  }
+}
+
+// ============================================================================
+// CHALLENGE GENERATOR
+// ============================================================================
+const ChallengeGenerator = {
+  challenges:[
+    {name:"Sandstorm Relay",type:"Physical",desc:"Drag weighted tiki statues through swirling smoke machines.",stat:"physical"},
+    {name:"Coconut Stacker",type:"Physical",desc:"Stack coconuts into a tower before the tide washes them away.",stat:"physical"},
+    {name:"Social Survivor",type:"Social",desc:"Convince the others to hand over their tokens. Last one standing wins.",stat:"social"},
+    {name:"War Paint Showdown",type:"Creative",desc:"Design the most intimidating war paint. Producers judge.",stat:"creative"},
+    {name:"Puzzle Panic",type:"Creative",desc:"Solve a giant puzzle while others try to distract you.",stat:"creative"},
+    {name:"Trust Fall Gauntlet",type:"Social",desc:"Navigate an obstacle course blindfolded with only verbal guidance.",stat:"social"},
+    {name:"Fire Making Frenzy",type:"Physical",desc:"First to build a fire tall enough to burn through the rope wins.",stat:"physical"},
+    {name:"The Whisper Network",type:"Social",desc:"Pass a secret through the group. Closest to the original wins.",stat:"social"},
+    {name:"Endurance Island",type:"Physical",desc:"Stand on a tiny platform in the ocean. Last one standing wins.",stat:"physical"},
+    {name:"Idol Hands",type:"Creative",desc:"Sculpt a miniature idol from beach materials in 30 minutes.",stat:"creative"},
+    {name:"Beach Blindside",type:"Social",desc:"Guess who said what about you behind your back. Most correct wins.",stat:"social"},
+    {name:"Obstacle Obliterator",type:"Physical",desc:"Sprint through a grueling obstacle course on the beach.",stat:"physical"},
+    {name:"Scheme Scene",type:"Creative",desc:"Write and perform the best dramatic monologue about island life.",stat:"creative"},
+    {name:"Tiki Tower",type:"Physical",desc:"Build the tallest free-standing tiki tower from bamboo and rope.",stat:"physical"},
+    {name:"Charm Offensive",type:"Social",desc:"Win over the eliminated cast in a 60-second pitch.",stat:"social"}
+  ],
+  playTemplates:{
+    physical:[(n)=>`${n} takes an early lead with a burst of speed.`,(n)=>`${n} stumbles but recovers with surprising grace.`,(n)=>`${n} muscles through the hardest section.`,(n)=>`${n} slips on the sand and loses precious ground.`,(n)=>`${n} digs deep and finds another gear.`,(n)=>`${n} is gasping but refuses to quit.`],
+    social:[(n)=>`${n} delivers a surprisingly convincing pitch.`,(n)=>`${n} reads the room perfectly.`,(n)=>`${n} misreads the situation and loses ground.`,(n)=>`${n} charms the opposition effortlessly.`,(n)=>`${n} plays it too safe and fades into the background.`],
+    creative:[(n)=>`${n}'s design catches everyone off guard.`,(n)=>`${n} takes a wild creative risk that pays off.`,(n)=>`${n} overthinks it and runs out of time.`,(n)=>`${n} produces something genuinely impressive.`,(n)=>`${n} phones it in and everyone notices.`]
+  },
+  generate(ep){return this.challenges[(ep-1)%this.challenges.length];},
+  run(challenge,activeCast){
+    const stat=challenge.stat;
+    const scores=activeCast.map(c=>{const base=c.stats[stat]||5;const boost=c.challengeBoost||0;return{contestant:c,score:base+Math.random()*6+boost};});
+    scores.sort((a,b)=>b.score-a.score);
+    const winner=scores[0].contestant;winner.challengeWins=(winner.challengeWins||0)+1;winner.immunityCount=(winner.immunityCount||0)+1;
+    activeCast.forEach(c=>{c.challengeBoost=0;c.secretAdvantage=false;});
+    const plays=this.genPlays(scores,challenge);
+    return{winner,scores,plays};
+  },
+  genPlays(scores,ch){
+    const tpls=this.playTemplates[ch.stat]||this.playTemplates.physical;
+    const emojis=['🏃','💪','⚡','🔥','😤','🌊','🏋️','🧠'];
+    const plays=[];const used=new Set();
+    const num=Math.min(4,scores.length);
+    for(let i=0;i<num;i++){
+      let idx;do{idx=Math.floor(Math.random()*scores.length);}while(used.has(idx)&&used.size<scores.length);
+      used.add(idx);
+      const c=scores[idx].contestant;const t=tpls[Math.floor(Math.random()*tpls.length)];
+      plays.push(`${emojis[Math.floor(Math.random()*emojis.length)]} ${t(c.name)}`);
+    }
+    return plays;
+  }
+};
+
+// ============================================================================
+// DRAMA GENERATOR
+// ============================================================================
+const DramaGenerator = {
+  gossip:[
+    (a,b,c)=>`${a.name} tells ${b.name} that ${c.name} has been talking behind their back.`,
+    (a,b)=>`${a.name} catches ${b.name} practicing their confessional in the bushes.`,
+    (a,b)=>`${a.name} overhears ${b.name} planning a blindside.`,
+    (a,b,c)=>`${a.name} reveals to ${b.name} that ${c.name} has a secret alliance.`,
+    (a,b)=>`${a.name} whispers to ${b.name} that they're everyone's target tonight.`
+  ],
+  argument:[
+    (a,b)=>`${a.name} and ${b.name} get into a heated argument about who left the fire unattended.`,
+    (a,b)=>`${a.name} accuses ${b.name} of being a snake. ${b.name} does not deny it.`,
+    (a,b)=>`${a.name} confronts ${b.name} about last night's vote. Things escalate.`,
+    (a,b)=>`${a.name} and ${b.name} fight over the last mango. It's about more than the mango.`,
+    (a,b)=>`${a.name} calls ${b.name} out in front of everyone. The beach goes silent.`
+  ],
+  alliance:[
+    (a,b)=>`${a.name} and ${b.name} form a secret pact at sunset.`,
+    (a,b)=>`${a.name} and ${b.name} agree to watch each other's backs.`,
+    (a,b)=>`${a.name} and ${b.name} bond over their shared distrust of everyone else.`,
+    (a,b)=>`${a.name} offers ${b.name} a final-two deal. The handshake happens.`
+  ],
+  breakdown:[
+    (a)=>`${a.name} has a private breakdown by the water. Nobody knows. The cameras do.`,
+    (a)=>`${a.name} starts questioning why they came on this show.`,
+    (a,b)=>`${a.name} cries to ${b.name} about missing home. ${b.name} pretends to care.`
+  ],
+  generate(activeCast,relationships,ep){
+    const events=[];const num=2+Math.floor(Math.random()*2);const usedPairs=new Set();
+    for(let i=0;i<num&&activeCast.length>=2;i++){
+      const ev=this.genEvent(activeCast,relationships,usedPairs);if(ev){
+        events.push(ev);
+        if(ev.relChanges)ev.relChanges.forEach(ch=>{
+          relationships.modifyRelationship(ch.from,ch.to,ch.delta,ch.reason);
+          const p=activeCast.find(c=>c.id===ch.from);if(p)p.dramaScore=(p.dramaScore||0)+Math.abs(ch.delta)/3;
+        });
+      }
+    }return events;
+  },
+  genEvent(activeCast,rels,usedPairs){
+    const types=['gossip','gossip','argument','argument','alliance','breakdown'];
+    const type=types[Math.floor(Math.random()*types.length)];
+    const p1=activeCast[Math.floor(Math.random()*activeCast.length)];
+    const others=activeCast.filter(c=>c.id!==p1.id);
+    const p2=others[Math.floor(Math.random()*others.length)];if(!p2)return null;
+    const pk=`${Math.min(p1.id,p2.id)}-${Math.max(p1.id,p2.id)}`;if(usedPairs.has(pk))return null;usedPairs.add(pk);
+    switch(type){
+      case 'gossip':{
+        const third=activeCast.filter(c=>c.id!==p1.id&&c.id!==p2.id);
+        const p3=third.length>0?third[Math.floor(Math.random()*third.length)]:p2;
+        const tpls=third.length>0?this.gossip:this.gossip.filter(t=>t.length<=2);
+        const t=(tpls.length>0?tpls:this.gossip)[Math.floor(Math.random()*(tpls.length||this.gossip.length))];
+        return{type:'gossip',participants:[p1.id,p2.id],description:t(p1,p2,p3),dramaDelta:8+Math.floor(Math.random()*8),
+          relChanges:[{from:p2.id,to:p1.id,delta:-(5+Math.floor(Math.random()*10)),reason:'gossip incident'}]};}
+      case 'argument':{
+        const t=this.argument[Math.floor(Math.random()*this.argument.length)];const d=-(8+Math.floor(Math.random()*12));
+        return{type:'argument',participants:[p1.id,p2.id],description:t(p1,p2),dramaDelta:10+Math.floor(Math.random()*10),
+          relChanges:[{from:p1.id,to:p2.id,delta:d,reason:'heated argument'},{from:p2.id,to:p1.id,delta:d+Math.floor(Math.random()*5),reason:'heated argument'}]};}
+      case 'alliance':{
+        const t=this.alliance[Math.floor(Math.random()*this.alliance.length)];const d=8+Math.floor(Math.random()*12);
+        return{type:'alliance',participants:[p1.id,p2.id],description:t(p1,p2),dramaDelta:3+Math.floor(Math.random()*5),
+          relChanges:[{from:p1.id,to:p2.id,delta:d,reason:'formed alliance'},{from:p2.id,to:p1.id,delta:d-Math.floor(Math.random()*3),reason:'formed alliance'}]};}
+      case 'breakdown':{
+        const t=this.breakdown[Math.floor(Math.random()*this.breakdown.length)];
+        return{type:'breakdown',participants:[p1.id],description:t(p1,p2),dramaDelta:5+Math.floor(Math.random()*5),relChanges:[]};}
+    }
+  }
+};
+
+// ============================================================================
+// CONFESSIONAL ENGINE (Sonnet 4.5 -- archetype mapping fixed)
+// ============================================================================
+const ConfessionalGenerator = {
+  templates:{
+    villain:{
+      angry:["Look, I like {ally} as a person. But if {ally} comes near my fire pit one more time, I will become a different version of myself.","{rival} thinks we're in an alliance? That's cute. I've been in an alliance with myself since day one.","People keep asking if I feel bad about what I did to {rival}. Let me think... no. No I don't.","I have a five-step plan. Step one: eliminate {rival}. Steps two through five: also eliminate {rival}.","{target} smiled at me today. I don't trust it. Nobody smiles on this island without an agenda.","After what {rival} said during the challenge? It's personal now. It was always personal, but now it's MORE personal.","I'm not a villain. I'm just the only one honest about wanting to win."],
+      scheming:["Everyone's out here making friends. I'm out here making a hit list.","{rival} is winning too many challenges. Time to convince everyone they're a threat. Which they are. But I need EVERYONE to know it.","I've noticed {target} trusts me completely. That's their first mistake.","My strategy is simple: make {rival} look paranoid, make {ally} look weak, and make myself look innocent. It's working.","Three people asked me who I'm voting for tonight. I gave three different answers. This is fine."],
+      unhinged:["I haven't slept in 40 hours. I'm seeing this so clearly now. {rival} has to go. {rival} and their stupid face.","You ever just look at someone and think 'I could orchestrate your downfall in three moves?' Just me?","The crabs on this island have more strategic sense than {rival}. I respect the crabs more."]
+    },
+    goldenRetriever:{
+      wholesome:["I made friendship bracelets for everyone! Even {rival}! Okay, {rival}'s is a little smaller but it's the thought that counts!","Can't we all just share the immunity? Like, take turns? Is that not allowed?","Today was really hard. {rival} said some mean things. But I think deep down {rival} is just scared. We're ALL scared. And that's beautiful.","I tried to hug {rival} and they literally ran away. That's okay. I'll try again tomorrow.","This morning {ally} and I watched the sunrise and I thought, this is why we're here. Not for the money. For THIS.","Everyone's playing this game so seriously. I'm just trying to make seven new best friends!"],
+      sad:["I'm not crying. Okay I'm crying. But it's because {ally} said something really nice and I just -- *sniff* -- I just love this experience.","{rival} said I'm 'too nice for this game.' That's not... that's not true, right? Being nice is GOOD.","I thought {rival} and I were becoming friends. Then I found out {rival} called me 'strategically useless.' That... that hurt.","I miss my dog. My dog would never vote me out. My dog has unconditional love. Unlike {rival}."],
+      confused:["Wait, why is everyone mad at {target}? Did I miss something? I was braiding palm fronds.","People keep talking about 'alliances' but I thought we were all just... hanging out? As friends?"]
+    },
+    schemer:{
+      scheming:["I've been telling {ally} that {rival} is gunning for them. I've been telling {rival} that {ally} is gunning for them. And I've been sitting in the middle eating coconut.","My alliance with {ally} is purely strategic. My alliance with {target} is ALSO purely strategic. I don't know what the word 'friend' means anymore.","Three people think I'm voting with them tonight. I'm voting for none of them. This is the most fun I've had since calculus.","{rival} thinks they're the smartest person here. I've been letting them think that for six days.","I have four alliances. Two are fake. One is semi-fake. One is... honestly I'm not sure anymore.","Everyone thinks {target} is the schemer. Perfect. Let them think that while I work in the shadows.","The key to this game is making everyone feel like YOU'RE their closest ally. I'm everyone's closest ally. None of them know about each other."],
+      angry:["{rival} is trying to out-scheme ME? Adorable. I've been running social experiments since middle school.","Someone leaked my plan to {target}. I have a list of three suspects. They're all going home."],
+      unhinged:["I've lost track of which lies I told to which people. This is either genius or I'm going home tonight. Either way, what a rush."]
+    },
+    crybaby:{
+      sad:["I'm fine. Everything's fine. *voice cracks* It's just that {rival} looked at me weird during the challenge and I don't know what I did wrong.","I called my mom. She said to stay strong. Then I cried harder because I miss her coconut cake.","Today I cried three times. Once because of {rival}. Once because of the sunset. And once because a crab looked at me with judgment.","{ally} gave me a hug and I thought, 'This is it. This is what matters.' Then {rival} said something sarcastic and I cried again.","I'm not even upset about the game anymore. I'm upset about being upset. It's a whole cycle.","Everyone's so MEAN here. Except {ally}. {ally} gets it.","I knew I shouldn't have come on this show. My therapist is going to have a FIELD DAY with this."],
+      angry:["I've cried seven times today but that doesn't mean I won't vote {rival} out. I can be sad AND strategic.","People think because I cry I'm not paying attention. Wrong. I'm crying AND taking notes."],
+      confused:["Why is everyone being so tactical? Can't we just... vibe? Is vibing not a strategy?"]
+    },
+    wildcard:{
+      confused:["I don't have a strategy. I don't have a plan. I'm just vibing. Is that a strategy? Maybe it's a strategy.","Everyone keeps asking me who I'm voting for. Bold of them to assume I know what day it is.","I think {rival} and {ally} are in an alliance? Or dating? Or fighting? I honestly can't tell anymore.","Someone tried to explain the strategy to me for twenty minutes. I nodded. I retained nothing. We move forward.","My game plan is to be so unpredictable that I'm not worth targeting. It's working because I'M confused about what I'm doing."],
+      unhinged:["I ate something weird from the jungle today. Not related to anything. Just thought you should know.","Last night I had a dream that {rival} was a giant coconut. I think it means something. I'm voting for {rival}.","What if we're all already eliminated and this is purgatory? Anyway, I'm voting for {target}."],
+      wholesome:["This island is beautiful. The people are interesting. I might be going home tonight but honestly? Worth it."]
+    },
+    wrongReasons:{
+      confused:["Wait, there are eliminations? I thought this was a vacation.","I signed up because the brochure said 'tropical island.' Nobody mentioned the backstabbing.","Is {rival} mad at me? I've been napping for most of this so I genuinely don't know what happened.","My strategy is to not have a strategy. It's working because nobody sees me as a threat. Mostly because they forget I'm here.","Everyone's talking about 'the game.' I'm just trying to get a tan.","There are challenges? I thought we were just hanging out."],
+      sad:["I came here to relax and I'm being ATTACKED. By {rival}. For no reason. I was literally just sunbathing."],
+      angry:["I didn't sign up for this EMOTIONAL LABOR. I signed up for a BEACH VACATION."]
+    },
+    chaosGoblin:{
+      scheming:["I told {ally} that {rival} hates them. That's not true. But now it is.","Today I started a rumor. Then I started another rumor. Then I denied starting both rumors. It's been a great day.","{rival} called me 'chaotic.' That's the nicest thing anyone's ever said to me.","I'm not here to win. I'm here to make sure everyone ELSE is miserable. It's going great.","Some people play chess. I'm flipping the board and running away."],
+      unhinged:["Some people are here to win. Some are here for love. I'm here to watch it all burn.","I don't have a strategy. I have CHAOS. And it's beautiful.","What if I just... told everyone everything? What would happen? Should I find out? I'm gonna find out.","My goal is to be in as many people's confessionals as possible. Villain, hero, doesn't matter. I'm MEMORABLE."],
+      angry:["People keep saying I'm 'too much.' There's no such thing as too much. There's only TOO BORING."]
+    },
+    flirt:{
+      scheming:["I'm not flirting with {target}. I'm just being... strategically charming. There's a difference.","{ally} and {rival} both think I'm on their side. What can I say? I have a face that says 'trust me.'","Everyone on this island is attractive when you've been eating coconuts for a week.","My strategy is simple: smile, laugh at their jokes, and quietly orchestrate their downfall. It's working.","Three people have told me I'm their 'closest ally.' I've made eye contact with all of them. This is powerful."],
+      confused:["I think {target} is actually falling for me? This was supposed to be STRATEGY. What do I do now?","Is {ally} flirting back or just being nice? I can't tell. I've lost control of my own scheme."],
+      wholesome:["Okay but {ally} is genuinely sweet? I came here to manipulate and I'm leaving with FEELINGS. This is a disaster."]
+    },
+    overachiever:{
+      angry:["I've been awake since 4 AM practicing for a challenge that hasn't been announced yet.","I made a spreadsheet of everyone's weaknesses. In the sand. With a stick. It washed away. I'm making it again.","{rival} said my strategy was 'too intense.' There's no such thing as too intense. That's quitter talk.","I don't understand people who don't give 110%. Where does the other 10% go? Think about it.","Second place is just the first loser. I didn't come here for 'participation.' I came here to WIN.","{rival} is treating this like a GAME. This is a COMPETITION. There's a DIFFERENCE."],
+      scheming:["I've calculated everyone's challenge stats, social game rating, and threat level. {rival} is the biggest obstacle. They're going home.","While everyone was sleeping, I was planning. While they were planning, I was already executing. I'm three steps ahead."],
+      confused:["How is {rival} still here? They've won zero challenges. They have no strategy. This doesn't make SENSE."]
+    },
+    fanFavorite:{
+      wholesome:["I came here to win, but honestly? The friendships are the real prize. Except with {rival}. {rival} can go.","I try to see the best in everyone. {rival} makes that really, really hard.","The audience at home is probably rooting for me. Right? RIGHT?","This experience has taught me so much about myself. Mainly that I can survive on very little sleep and a LOT of drama.","{ally} is my person. Whatever happens, I'm glad I met {ally}. We're going to be friends after this. Probably."],
+      sad:["I'm trying so hard to be a good person here but {rival} makes it SO DIFFICULT.","I don't want to vote anyone out. Can we just... all stay? No? Okay fine, I'm voting for {rival}."],
+      angry:["I've been patient. I've been KIND. But {rival} has crossed a line. America, I hope you understand what I'm about to do."]
+    }
+  },
+  eventTemplates:{
+    lostChallenge:["I lost to {winner}. I'm not mad. I'm just going to think about this every night for the rest of my life.","Apparently {winner} is 'better' at challenges than me. We'll see who's better when it comes to VOTING.","I don't care about losing. It's fine. Everything's fine. *eye twitches*","Congratulations to {winner}. Must be nice. Must be SO NICE."],
+    wonImmunity:["I won immunity! Which means I get to sit back and watch everyone else panic. This is better than TV.","This immunity necklace? It's not just jewelry. It's POWER. And I look great in it.","Finally. FINALLY. Now I can vote however I want and nobody can touch me.","I won immunity which means tonight I'm chaos-free. I'm going to enjoy this SO MUCH."],
+    betrayed:["{betrayer} voted for me? After I shared my COCONUT? That coconut was EMOTIONAL.","I trusted {betrayer}. TRUSTED. That's on me. I should have known better.","{betrayer} looked me in the eye and LIED. I respect it. But also, you're dead to me.","Note to self: {betrayer} is a snake. A SNAKE. With a cute smile but STILL A SNAKE."],
+    foughtWith:["After what {rival} said to me today, I have two words: game. on.","I've never been so disrespected in my LIFE. {rival} is going to regret this.","Me and {rival} are done. DONE. I'm voting for {rival} every single episode until one of us is gone.","I tried to be civil. I TRIED. {rival} doesn't want civil. Fine. Let's play."],
+    someoneEliminated:["I'm gonna miss {eliminated}. Not strategically. But like... as a person? Maybe.","{eliminated} is gone and honestly the island feels quieter. In a bad way. They were entertaining.","Pour one out for {eliminated}. They played hard. They lost. But they played hard.","Watching {eliminated} leave was tough. But this is a GAME. And I'm still here. So."]
+  },
+  mapArchetypeToKey(archetype){
+    const clean=archetype.toLowerCase().replace(/^the\s+/,'');
+    const m={'villain':'villain','golden retriever':'goldenRetriever','schemer':'schemer','crybaby':'crybaby',
+      'wildcard':'wildcard','here for wrong reasons':'wrongReasons','fan favorite':'fanFavorite',
+      'chaos goblin':'chaosGoblin','flirt':'flirt','overachiever':'overachiever'};
+    return m[clean]||'wildcard';
+  },
+  fillTemplate(template,character,allCast,relationships){
+    let text=template;
+    const rivalObj=relationships.getMostHated(character.id);
+    const allyObj=relationships.getMostTrusted(character.id);
+    const rivalName=rivalObj?rivalObj.name:'someone';
+    const allyName=allyObj?allyObj.name:'someone';
+    const others=allCast.filter(c=>c.id!==character.id&&!c.eliminated);
+    const target=others.length>0?others[Math.floor(Math.random()*others.length)]:null;
+    text=text.replace(/\{name\}/g,character.name).replace(/\{rival\}/g,rivalName).replace(/\{ally\}/g,allyName).replace(/\{target\}/g,target?target.name:'someone');
+    return text;
+  },
+  fillTemplateWithEvent(template,character,allCast,relationships,event){
+    let text=template;
+    const otherIds=(event.participants||[]).filter(id=>id!==character.id);
+    const other=otherIds.length>0?allCast.find(c=>c.id===otherIds[0]):null;
+    if(other){text=text.replace(/\{winner\}/g,other.name).replace(/\{betrayer\}/g,other.name).replace(/\{eliminated\}/g,other.name);}
+    text=text.replace(/\{name\}/g,character.name);
+    return this.fillTemplate(text,character,allCast,relationships);
+  },
+  tryEventTemplate(character,allCast,relationships,events){
+    for(const event of events){
+      if(!event.participants||!event.participants.includes(character.id))continue;
+      const desc=event.description.toLowerCase();
+      let eventType=null;
+      if(desc.includes('won immunity')||desc.includes('won challenge'))eventType='wonImmunity';
+      else if(desc.includes('lost')||desc.includes('failed'))eventType='lostChallenge';
+      else if(desc.includes('voted')||desc.includes('betrayed'))eventType='betrayed';
+      else if(desc.includes('fight')||desc.includes('argument'))eventType='foughtWith';
+      else if(desc.includes('eliminated'))eventType='someoneEliminated';
+      if(eventType&&this.eventTemplates[eventType]){
+        const tpls=this.eventTemplates[eventType];const t=tpls[Math.floor(Math.random()*tpls.length)];
+        const text=this.fillTemplateWithEvent(t,character,allCast,relationships,event);
+        const moods={wonImmunity:'scheming',lostChallenge:'angry',betrayed:'angry',foughtWith:'angry',someoneEliminated:'sad'};
+        return{characterId:character.id,characterName:character.name,text,mood:moods[eventType]||'confused'};
+      }
+    }return null;
+  },
+  generateConfessionals(activeCast,relationships,recentEvents,episodeNum){
+    const confessionals=[];const num=2+Math.floor(Math.random()*2);const used=new Set();
+    for(let i=0;i<num&&activeCast.length>0;i++){
+      const avail=activeCast.filter(c=>!used.has(c.id));if(avail.length===0)break;
+      const character=avail[Math.floor(Math.random()*avail.length)];used.add(character.id);
+      let conf=null;
+      if(recentEvents&&recentEvents.length>0&&Math.random()>0.4){
+        conf=this.tryEventTemplate(character,activeCast,relationships,recentEvents);
+      }
+      if(!conf){
+        const key=this.mapArchetypeToKey(character.archetype);const tplSet=this.templates[key];
+        if(tplSet){
+          const moods=Object.keys(tplSet);const mood=moods[Math.floor(Math.random()*moods.length)];
+          const tpls=tplSet[mood];const t=tpls[Math.floor(Math.random()*tpls.length)];
+          conf={characterId:character.id,characterName:character.name,text:this.fillTemplate(t,character,activeCast,relationships),mood};
+        }
+      }
+      if(conf)confessionals.push(conf);
+    }return confessionals;
+  }
+};
+
+// ============================================================================
+// PRODUCER DECISIONS (Sonnet 4.5 -- getMostHated/getMostTrusted returns fixed)
+// ============================================================================
+const ProducerDecisionGenerator = {
+  generateDecisions(activeCast,relationships,dramaMeter,episodeNum){
+    const decisions=[];const types=this.getTypes(activeCast,relationships,dramaMeter,episodeNum);const usedTypes=new Set();
+    for(let i=0;i<4&&types.length>0;i++){
+      const avail=types.filter(t=>!usedTypes.has(t));if(avail.length===0)break;
+      const type=avail[Math.floor(Math.random()*avail.length)];usedTypes.add(type);
+      const d=this.gen(type,activeCast,relationships,dramaMeter,episodeNum);if(d)decisions.push(d);
+    }return decisions;
+  },
+  getTypes(ac,rels,dm,ep){
+    const t=['pairUp','secretAdvantage','giveInterview'];
+    if(dm<40)t.push('plantRumor','stirPot','leakStrategy');
+    if(rels.getAlliances().length>0)t.push('cabinAssignment','leakStrategy');
+    if(rels.getRivalries().length>0)t.push('plantRumor','pairUp','stirPot');
+    if(ep>3)t.push('suggestTarget','leakStrategy');
+    return[...new Set(t)];
+  },
+  gen(type,ac,rels,dm,ep){
+    const id=`d_${Date.now()}_${Math.random().toString(36).substr(2,6)}`;
+    switch(type){
+      case 'pairUp':return this.pairUp(id,ac,rels);
+      case 'plantRumor':return this.plantRumor(id,ac,rels);
+      case 'secretAdvantage':return this.secretAdvantage(id,ac);
+      case 'cabinAssignment':return this.cabinAssign(id,ac,rels);
+      case 'leakStrategy':return this.leakStrategy(id,ac,rels);
+      case 'suggestTarget':return this.suggestTarget(id,ac,rels);
+      case 'stirPot':return this.stirPot(id,ac);
+      case 'giveInterview':return this.giveInterview(id,ac,rels);
+      default:return null;
+    }
+  },
+  pairUp(id,ac,rels){
+    const p1=ac[Math.floor(Math.random()*ac.length)];
+    const rivalObj=rels.getMostHated(p1.id);
+    const p2=rivalObj?ac.find(c=>c.id===rivalObj.id):null;
+    const partner=p2||ac.filter(c=>c.id!==p1.id)[0];if(!partner)return null;
+    return{id,text:`Force ${p1.name} and ${partner.name} to partner up`,description:`Make them work together in the next challenge. Maximum awkwardness.`,
+      effect:(cast,rels,dm)=>{const d=Math.random()>0.6?Math.floor(Math.random()*10)+5:-(Math.floor(Math.random()*10)+5);
+        rels.modifyRelationship(p1.id,partner.id,d,'forced to partner in challenge');
+        return{dramaMeter:dm+8,message:`${p1.name} and ${partner.name} are now challenge partners. Let's see how this goes...`,participants:[p1.id,partner.id]};}};
+  },
+  plantRumor(id,ac,rels){
+    const p1=ac[Math.floor(Math.random()*ac.length)];const others=ac.filter(c=>c.id!==p1.id);
+    const p2=others[Math.floor(Math.random()*others.length)];if(!p2)return null;
+    return{id,text:`Tell ${p1.name} that ${p2.name} is plotting against them`,description:`Classic producer move. Plant paranoia and watch it grow.`,
+      effect:(cast,rels,dm)=>{const d=-(Math.floor(Math.random()*11)+15);
+        rels.modifyRelationship(p1.id,p2.id,d,'heard they were plotting (producer rumor)');p1.dramaScore=(p1.dramaScore||0)+5;
+        return{dramaMeter:dm+12,message:`${p1.name} now thinks ${p2.name} is scheming against them. The seed is planted.`,participants:[p1.id,p2.id]};}};
+  },
+  secretAdvantage(id,ac){
+    const sorted=[...ac].sort((a,b)=>(a.challengeWins||0)-(b.challengeWins||0));
+    const p=sorted[Math.floor(Math.random()*Math.min(3,sorted.length))];
+    return{id,text:`Slip ${p.name} a secret challenge advantage`,description:`Give them a boost when they need it most. The audience will love this.`,
+      effect:(cast,rels,dm)=>{p.secretAdvantage=true;p.challengeBoost=(p.challengeBoost||0)+15;
+        return{dramaMeter:dm+3,message:`${p.name} received a secret advantage. Nobody else knows... yet.`,participants:[p.id]};}};
+  },
+  cabinAssign(id,ac,rels){
+    const p1=ac[Math.floor(Math.random()*ac.length)];
+    const obj=Math.random()>0.5?rels.getMostTrusted(p1.id):rels.getMostHated(p1.id);
+    const p2=obj?ac.find(c=>c.id===obj.id):null;
+    const partner=p2||ac.filter(c=>c.id!==p1.id)[Math.floor(Math.random()*(ac.length-1))];if(!partner)return null;
+    return{id,text:`Make ${p1.name} and ${partner.name} share a cabin tonight`,description:`Force some quality time. Either bonding or chaos.`,
+      effect:(cast,rels,dm)=>{const cur=rels.getRelationship(p1.id,partner.id);const d=cur>50?Math.floor(Math.random()*10)+10:-(Math.floor(Math.random()*10)+5);
+        rels.modifyRelationship(p1.id,partner.id,d,'forced to share cabin');
+        return{dramaMeter:dm+7,message:`${p1.name} and ${partner.name} are now cabin-mates. This will be interesting.`,participants:[p1.id,partner.id]};}};
+  },
+  leakStrategy(id,ac,rels){
+    const schemer=ac.find(c=>{const a=c.archetype.toLowerCase();return a.includes('schemer')||a.includes('villain');})||ac[Math.floor(Math.random()*ac.length)];
+    const hatedObj=rels.getMostHated(schemer.id);
+    const target=hatedObj?ac.find(c=>c.id===hatedObj.id):ac.filter(c=>c.id!==schemer.id)[0];if(!target)return null;
+    return{id,text:`Tell ${target.name} about ${schemer.name}'s voting plans`,description:`Expose the scheme. Watch trust crumble.`,
+      effect:(cast,rels,dm)=>{rels.modifyRelationship(target.id,schemer.id,-20,'found out about voting plans');
+        schemer.dramaScore=(schemer.dramaScore||0)+8;target.dramaScore=(target.dramaScore||0)+5;
+        return{dramaMeter:dm+15,message:`${target.name} now knows what ${schemer.name} has been planning. The fallout begins.`,participants:[target.id,schemer.id]};}};
+  },
+  suggestTarget(id,ac,rels){
+    const p=ac[Math.floor(Math.random()*ac.length)];const others=ac.filter(c=>c.id!==p.id);
+    const t=others[Math.floor(Math.random()*others.length)];if(!t)return null;
+    return{id,text:`Whisper to ${p.name} that they should vote for ${t.name}`,description:`Plant the idea. See if it takes root.`,
+      effect:(cast,rels,dm)=>{p.producerSuggestion=t.id;rels.modifyRelationship(p.id,t.id,-8,'considering as voting target');
+        return{dramaMeter:dm+5,message:`${p.name} is now considering ${t.name} as a target. Seeds planted.`,participants:[p.id,t.id]};}};
+  },
+  stirPot(id,ac){
+    return{id,text:`Casually mention to the group that someone's been scheming`,description:`Don't name names. Let paranoia do the work.`,
+      effect:(cast,rels,dm)=>{
+        const schemers=cast.filter(c=>!c.eliminated).sort((a,b)=>((b.backstabCount||0)+(b.dramaScore||0))-((a.backstabCount||0)+(a.dramaScore||0)));
+        if(schemers.length>0){const s=schemers[0];cast.forEach(c=>{if(c.id!==s.id&&!c.eliminated)rels.modifyRelationship(c.id,s.id,-5,'producer mentioned scheming');});
+          return{dramaMeter:dm+10,message:`The group is now suspicious. ${s.name} better watch out.`,participants:schemers.slice(0,2).map(c=>c.id)};}
+        return{dramaMeter:dm+8,message:`Paranoia spreads through camp. Everyone's looking at each other differently.`,participants:[]};
+      }};
+  },
+  giveInterview(id,ac,rels){
+    const p=ac[Math.floor(Math.random()*ac.length)];
+    return{id,text:`Pull ${p.name} aside for a 'private interview'`,description:`Make everyone else wonder what they're saying. Breed suspicion.`,
+      effect:(cast,rels,dm)=>{cast.forEach(c=>{if(c.id!==p.id&&!c.eliminated)rels.modifyRelationship(c.id,p.id,-3,'had suspicious private interview');});
+        p.dramaScore=(p.dramaScore||0)+3;
+        return{dramaMeter:dm+6,message:`${p.name} had a very long private interview. The others are definitely talking about it.`,participants:[p.id]};}};
+  }
+};
+
+// ============================================================================
+// ELIMINATION / VOTING SYSTEM (Sonnet 4.5 -- fixed)
+// ============================================================================
+const EliminationSystem = {
+  generateVotes(activeCast,relationships,immuneId){
+    const votes=[];const tally={};
+    const voters=activeCast.filter(c=>!c.eliminated);
+    const eligible=activeCast.filter(c=>!c.eliminated&&c.id!==immuneId);
+    voters.forEach(voter=>{
+      const targets=eligible.filter(t=>t.id!==voter.id);if(targets.length===0)return;
+      const targetId=this.pickTarget(voter,targets,relationships);
+      votes.push({voterId:voter.id,voterName:voter.name,targetId});
+      tally[targetId]=(tally[targetId]||0)+1;
+    });
+    let maxVotes=0;
+    Object.keys(tally).forEach(tid=>{if(tally[tid]>maxVotes)maxVotes=tally[tid];});
+    const maxTargets=Object.keys(tally).filter(tid=>tally[tid]===maxVotes);
+    const eliminated=Number(maxTargets[Math.floor(Math.random()*maxTargets.length)]);
+    const voteCounts=Object.values(tally).sort((a,b)=>b-a);
+    const wasClose=voteCounts.length>1&&(voteCounts[0]-voteCounts[1])<=1;
+    return{votes,eliminated,tally,wasClose};
+  },
+  pickTarget(voter,targets,rels){
+    const arch=voter.archetype.toLowerCase();
+    if(voter.producerSuggestion&&Math.random()<0.15){
+      const suggested=targets.find(t=>t.id===voter.producerSuggestion);
+      if(suggested)return suggested.id;
+    }
+    if((arch.includes('wildcard')||arch.includes('chaos'))&&Math.random()<0.4)return targets[Math.floor(Math.random()*targets.length)].id;
+    const hatedObj=rels.getMostHated(voter.id);
+    const hated=hatedObj?targets.find(t=>t.id===hatedObj.id):null;
+    if(hated&&Math.random()<0.45)return hated.id;
+    const threat=this.biggestThreat(voter,targets);
+    if((arch.includes('villain')||arch.includes('schemer')||arch.includes('overachiever'))&&threat&&Math.random()<0.5)return threat.id;
+    if(threat&&Math.random()<0.3)return threat.id;
+    if(hated)return hated.id;
+    if(threat)return threat.id;
+    return targets[Math.floor(Math.random()*targets.length)].id;
+  },
+  biggestThreat(voter,targets){
+    const threats=targets.map(t=>({target:t,level:(t.challengeWins||0)*3+(t.immunityCount||0)*2+((t.stats?.social||5)/2)}));
+    threats.sort((a,b)=>b.level-a.level);return threats.length>0?threats[0].target:null;
+  },
+  generateVoteReveal(voteResults,cast){
+    const{votes,eliminated}=voteResults;const shuffled=[...votes].sort(()=>Math.random()-0.5);
+    const reveals=[];const running={};
+    shuffled.forEach((v,i)=>{
+      const tn=cast.find(c=>c.id===v.targetId)?.name||'?';running[v.targetId]=(running[v.targetId]||0)+1;
+      reveals.push({voterName:v.voterName,targetName:tn,targetId:v.targetId,count:running[v.targetId],index:i+1});
+    });
+    return reveals;
+  },
+  generateExitInterview(elim,rels,cast){
+    const templates=["I have no regrets. Except trusting {betrayer}. That was stupid.","I hope {rival} wins. Just kidding. I hope {rival} gets eaten by crabs.","This experience changed me. I'm worse now. Thank you.","Tell {ally} I said... actually no. Don't tell {ally} anything. They know what they did.","I'll be watching from home. Judging. Heavily.","The real island was the enemies we made along the way.","If anyone needs me, I'll be at the resort hotel that's apparently 200 feet from camp.","I played with my heart. My heart was wrong.","No hard feelings. Okay, ALL hard feelings. Every single one of them.","I'm not mad. I'm disappointed. Actually no, I'm mad. Very mad.","{rival} can have this island. I'm going back to civilization where people don't STAB YOU IN THE BACK.","Best of luck to everyone. Except {betrayer}. {betrayer} knows why.","I gave this game everything. This game gave me TRUST ISSUES.","To the person who voted me out: your pillow will be warm on both sides tonight. Forever.","I don't regret coming here. I regret EVERYTHING ELSE, but not coming here."];
+    let text=templates[Math.floor(Math.random()*templates.length)];
+    const rival=rels.getMostHated(elim.id);const ally=rels.getMostTrusted(elim.id);
+    text=text.replace(/\{rival\}/g,rival?.name||'someone').replace(/\{ally\}/g,ally?.name||'someone').replace(/\{betrayer\}/g,ally?.name||'someone');
+    return text;
+  }
+};
+
+// ============================================================================
+// SEASON FINALE (Sonnet 4.5)
+// ============================================================================
+const SeasonFinale = {
+  generateFinale(cast,relationships,episodeCount,peakDrama){
+    const winner=this.determineWinner(cast,relationships);
+    const superlatives=this.generateSuperlatives(cast,relationships);
+    const summary=this.generateSummary(cast,relationships,episodeCount,peakDrama);
+    return{winner,superlatives,summary,episodeCount};
+  },
+  determineWinner(cast,rels){
+    const finalists=cast.filter(c=>!c.eliminated);if(finalists.length===0)return null;if(finalists.length===1)return finalists[0];
+    const scores=finalists.map(c=>{
+      const chScore=(c.challengeWins||0)*3;let totalRel=0,cnt=0;
+      cast.forEach(o=>{if(o.id!==c.id){totalRel+=rels.getRelationship(c.id,o.id);cnt++;}});
+      const social=cnt>0?totalRel/cnt/10:5;const ds=c.dramaScore||0;const db=ds>30?2:(ds>50?-2:0);
+      return{contestant:c,total:chScore+social+db};
+    });
+    scores.sort((a,b)=>b.total-a.total);return scores[0].contestant;
+  },
+  generateSuperlatives(cast,rels){
+    const s={};
+    s['Most Dramatic']=[...cast].sort((a,b)=>(b.dramaScore||0)-(a.dramaScore||0))[0];
+    s['Most Backstabs']=[...cast].sort((a,b)=>(b.backstabCount||0)-(a.backstabCount||0))[0];
+    s['Fan Favorite']=this.findFanFavorite(cast,rels);
+    s['Challenge Beast']=[...cast].sort((a,b)=>(b.challengeWins||0)-(a.challengeWins||0))[0];
+    const firstOut=cast.find(c=>c.eliminated&&c.eliminatedEpisode===1);if(firstOut)s['First One Out']=firstOut;
+    s['Cried the Most']=cast.find(c=>c.archetype.toLowerCase().includes('crybaby'))||cast[Math.floor(Math.random()*cast.length)];
+    s['Chaos Agent']=cast.find(c=>{const a=c.archetype.toLowerCase();return a.includes('chaos')||a.includes('wildcard');})||s['Most Dramatic'];
+    const elim=cast.filter(c=>c.eliminated);if(elim.length>0)s['Most Likely to Return']=this.findFanFavorite(elim,rels);
+    return s;
+  },
+  findFanFavorite(pool,rels){
+    let maxAvg=-Infinity,fav=null;
+    pool.forEach(c=>{let t=0,n=0;pool.forEach(o=>{if(o.id!==c.id){t+=rels.getRelationship(c.id,o.id);n++;}});
+      const avg=n>0?t/n:0;if(avg>maxAvg){maxAvg=avg;fav=c;}});
+    return fav;
+  },
+  generateSummary(cast,rels,epCount,peakDrama){
+    const alliances=rels.getAlliances().length;
+    const backstabs=cast.reduce((s,c)=>s+(c.backstabCount||0),0);
+    const coconuts=Math.floor(Math.random()*50)+30;
+    return{episodes:epCount,alliances,betrayals:backstabs,coconutMentions:coconuts,peakDrama:peakDrama||87,
+      summaryText:`In ${epCount} episodes, ${alliances} alliances formed, ${backstabs} backstabs happened, and coconuts were mentioned ${coconuts} times. Peak drama: ${peakDrama||87}/100.`};
+  }
+};
+
+// ============================================================================
+// GAME STATE
+// ============================================================================
+const G = {
+  cast:[],relationships:null,engine:null,
+  currentPhase:'title',currentEpisode:1,
+  dramaMeter:30,peakDrama:30,
+  episodeEvents:[],
+  immuneId:null,immuneName:null,
+  confessionals:[],confessionalIdx:0,
+  voteResults:null,voteReveals:[],voteRevealIdx:0,
+  selectedDecision:null,decisions:[],
+  challengeResult:null,dramaEvents:[],
+  producerResultMsg:null,
+  totalConfessionals:0,
+};
+
+// ============================================================================
+// UI HELPERS
+// ============================================================================
+function $(id){return document.getElementById(id);}
+function avatarHTML(c,size){
+  const s=size||48;const cls=c.eliminated?'avatar eliminated':'avatar';
+  return`<div class="${cls}" style="width:${s}px;height:${s}px;background:${c.color};border-color:${c.color}88" title="${c.name} (${c.archetype})">${c.initial}</div>`;
+}
+function castStripHTML(cast){return cast.map(c=>avatarHTML(c)).join('');}
+const MOOD_EMOJI={angry:'😤',sad:'😢',scheming:'😏',confused:'😵',unhinged:'🤪',wholesome:'🥺'};
+const PHASE_NAMES=['title','producer','challenge','drama','confessional','tribal'];
+
+function updateTopBar(){
+  $('episodeNumber').textContent=G.currentEpisode;
+  const ac=G.engine.getActiveCast();
+  $('remainingLabel').innerHTML=`<span style="font-size:1.3rem">👥</span> ${ac.length} remaining`;
+  updateDramaMeter();
+  const dots=$('phaseDots').querySelectorAll('.phase-dot');
+  const idx=PHASE_NAMES.indexOf(G.currentPhase);
+  dots.forEach((d,i)=>{d.classList.remove('active','done');if(i<idx)d.classList.add('done');if(i===idx)d.classList.add('active');});
+}
+function updateDramaMeter(){
+  const v=Math.min(100,Math.max(0,G.dramaMeter));
+  $('dramaMeterFill').style.width=v+'%';
+  $('dramaMeterLabel').textContent=`${Math.round(v)} / 100`;
+  const m=$('dramaMeter');m.classList.remove('low','high');
+  if(v<30)m.classList.add('low');else if(v>70)m.classList.add('high');
+}
+function showPhase(phase){
+  G.currentPhase=phase;
+  document.querySelectorAll('.phase-container').forEach(el=>{el.classList.remove('active');});
+  const phaseMap={title:'titleCardPhase',producer:'producerPhase',challenge:'challengePhase',
+    drama:'dramaPhase',confessional:'confessionalPhase',tribal:'tribalPhase',finale:'finalePhase'};
+  const el=$(phaseMap[phase]);if(el){el.classList.add('active');el.scrollIntoView({behavior:'smooth',block:'start'});}
+  if(phase!=='finale'){$('phaseDots').classList.remove('hidden');}else{$('phaseDots').classList.add('hidden');}
+  updateTopBar();
+}
+
+// ============================================================================
+// PHASE RENDERERS
+// ============================================================================
+function setupTitlePhase(){
+  const ac=G.engine.getActiveCast();
+  const title=G.engine.generateEpisodeTitle(G.currentEpisode);
+  const taglines=["Secrets wash ashore faster than the tide.","Trust is earned. Then burned.","Someone's going home tonight.","The coconuts know what you did.",
+    "Alliances shift like the sand.","Tonight, everything changes.","One betrayal away from chaos.","The beach remembers everything."];
+  const tagline=taglines[Math.floor(Math.random()*taglines.length)];
+  $('titleCardPhase').innerHTML=`
+    <small style="color:var(--muted);text-transform:uppercase;letter-spacing:3px">Episode ${G.currentEpisode}</small>
+    <h2 class="episode-title-text">${title}</h2>
+    <p style="color:var(--muted);font-style:italic">${tagline}</p>
+    <div class="contestant-avatars">${castStripHTML(G.cast)}</div>
+    <button class="primary" onclick="goProducer()">Continue</button>`;
+  G.episodeEvents=[];G.immuneId=null;G.immuneName=null;G.producerResultMsg=null;
+  G.relationships.setEpisode(G.currentEpisode);
+  showPhase('title');
+}
+
+function goProducer(){
+  G.decisions=ProducerDecisionGenerator.generateDecisions(G.engine.getActiveCast(),G.relationships,G.dramaMeter,G.currentEpisode);
+  G.selectedDecision=null;
+  const cards=G.decisions.map((d,i)=>`
+    <article class="decision-card" id="dec_${i}" onclick="selectDecision(${i})">
+      <h3 style="margin:0 0 0.3rem;font-family:'Oswald',sans-serif">${d.text}</h3>
+      <p style="margin:0;color:var(--muted);font-size:0.9rem"><em>${d.description}</em></p>
+    </article>`).join('');
+  $('producerPhase').innerHTML=`
+    <h2>PRODUCER'S OFFICE 🎬</h2>
+    <p>Choose how to stir the pot this episode.</p>
+    <div class="decision-grid">${cards}</div>
+    <button class="primary" id="confirmDecBtn" onclick="confirmDecision()" disabled style="align-self:flex-start;opacity:0.5">Confirm Decision</button>`;
+  showPhase('producer');
+}
+
+function selectDecision(idx){
+  G.selectedDecision=idx;
+  document.querySelectorAll('.decision-card').forEach((el,i)=>{el.classList.toggle('selected',i===idx);});
+  const btn=$('confirmDecBtn');btn.disabled=false;btn.style.opacity='1';
+}
+
+function confirmDecision(){
+  if(G.selectedDecision===null)return;
+  const decision=G.decisions[G.selectedDecision];
+  const result=decision.effect(G.cast,G.relationships,G.dramaMeter);
+  G.dramaMeter=Math.min(100,result.dramaMeter);if(G.dramaMeter>G.peakDrama)G.peakDrama=G.dramaMeter;
+  G.producerResultMsg=result.message;
+  if(result.participants&&result.participants.length>0){
+    G.episodeEvents.push({description:result.message,participants:result.participants});
+  }
+  goChallenge();
+}
+
+function goChallenge(){
+  const ac=G.engine.getActiveCast();
+  const challenge=ChallengeGenerator.generate(G.currentEpisode);
+  G.challengeResult=null;
+  const participants=ac.map(c=>`<span class="participant">${avatarHTML(c,28)}<span>${c.name}</span></span>`).join('');
+  let resultMsg='';
+  if(G.producerResultMsg){resultMsg=`<div class="result-message" style="margin-bottom:1rem"><small style="color:var(--secondary)">PRODUCER DECISION RESULT</small><p style="margin:0.3rem 0 0">${G.producerResultMsg}</p></div>`;}
+  $('challengePhase').innerHTML=`
+    ${resultMsg}
+    <div class="challenge-header">
+      <h2>⚡ CHALLENGE: ${challenge.name}</h2>
+      <span class="challenge-badge">${challenge.type}</span>
+    </div>
+    <p style="color:var(--muted);font-style:italic">${challenge.desc}</p>
+    <div class="participant-list">${participants}</div>
+    <button class="primary" id="runChallengeBtn" onclick="runChallenge()">Run Challenge</button>
+    <div class="play-by-play" id="playByPlay" style="display:none"></div>
+    <div id="challengeWinner" style="display:none"></div>
+    <button id="challengeContinueBtn" class="hidden primary" onclick="goDrama()">Continue</button>`;
+  showPhase('challenge');
+}
+
+function runChallenge(){
+  const ac=G.engine.getActiveCast();
+  const challenge=ChallengeGenerator.generate(G.currentEpisode);
+  const result=ChallengeGenerator.run(challenge,ac);
+  G.challengeResult=result;G.immuneId=result.winner.id;G.immuneName=result.winner.name;
+  G.episodeEvents.push({description:`${result.winner.name} won immunity in the ${challenge.name} challenge`,participants:[result.winner.id]});
+  G.dramaMeter=Math.min(100,G.dramaMeter+3);if(G.dramaMeter>G.peakDrama)G.peakDrama=G.dramaMeter;
+  $('runChallengeBtn').classList.add('hidden');
+  const pbp=$('playByPlay');pbp.style.display='flex';
+  pbp.innerHTML=result.plays.map((p,i)=>`<div class="play-line" style="animation-delay:${i*0.4}s">${p}</div>`).join('');
+  const cw=$('challengeWinner');cw.style.display='block';
+  cw.innerHTML=`<div class="winner-badge" style="margin-top:1rem">🏆 ${result.winner.name} secures IMMUNITY</div>`;
+  $('challengeContinueBtn').classList.remove('hidden');
+}
+
+function goDrama(){
+  const ac=G.engine.getActiveCast();
+  G.dramaEvents=DramaGenerator.generate(ac,G.relationships,G.currentEpisode);
+  G.dramaEvents.forEach(ev=>{
+    G.dramaMeter=Math.min(100,G.dramaMeter+(ev.dramaDelta||5));
+    if(G.dramaMeter>G.peakDrama)G.peakDrama=G.dramaMeter;
+    G.episodeEvents.push({description:ev.description,participants:ev.participants||[]});
+  });
+  const cards=G.dramaEvents.map((ev,i)=>{
+    const pIds=ev.participants||[];
+    const avatars=pIds.map(id=>{const c=G.cast.find(x=>x.id===id);return c?avatarHTML(c,36):'';}).join('');
+    const relBadges=(ev.relChanges||[]).map(ch=>{
+      const emoji=ch.delta>0?'❤️':'💔';return`<span class="relationship-badge">${emoji} ${ch.delta>0?'+':''}${ch.delta}</span>`;
+    }).join('');
+    const dramaBadge=`<span class="relationship-badge">🔥 +${ev.dramaDelta||0} drama</span>`;
+    return`<article class="drama-card" style="animation-delay:${i*0.25}s">
+      <div class="contestant-avatars" style="flex-shrink:0">${avatars}</div>
+      <div class="drama-card-body"><p style="margin:0 0 0.4rem">${ev.description}</p><div>${relBadges}${dramaBadge}</div></div>
+    </article>`;
+  }).join('');
+  $('dramaPhase').innerHTML=`
+    <h2>☕ ISLAND DRAMA</h2>
+    <div class="drama-events">${cards||'<p style="color:var(--muted)">A rare quiet day on the island. Suspicious.</p>'}</div>
+    <button class="primary" onclick="goConfessional()" style="margin-top:0.5rem">Next: Confessionals</button>`;
+  showPhase('drama');
+}
+
+function goConfessional(){
+  const ac=G.engine.getActiveCast();
+  G.confessionals=ConfessionalGenerator.generateConfessionals(ac,G.relationships,G.episodeEvents,G.currentEpisode);
+  G.confessionalIdx=0;G.totalConfessionals+=G.confessionals.length;
+  renderConfessional();
+  showPhase('confessional');
+}
+
+function renderConfessional(){
+  if(G.confessionalIdx>=G.confessionals.length){goTribal();return;}
+  const conf=G.confessionals[G.confessionalIdx];
+  const character=G.cast.find(c=>c.id===conf.characterId);
+  const emoji=MOOD_EMOJI[conf.mood]||'😐';
+  const isLast=G.confessionalIdx>=G.confessionals.length-1;
+  const btnText=isLast?'Continue to Tribal Council 🔥':'Next Confessional →';
+  const btnAction=isLast?'goTribal()':'nextConfessional()';
+  $('confessionalPhase').innerHTML=`
+    <div class="confessional-stage">
+      <div class="confessional-label">📹 CONFESSIONAL</div>
+      <div class="screenshot-hint">📸</div>
+      <div class="confessional-avatar" style="background:${character?character.color:'#555'}">${character?character.initial:'?'}</div>
+      <h3 style="margin:0.5rem 0 0">${conf.characterName}</h3>
+      <p style="margin:0.2rem 0;color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:0.85rem">${character?character.archetype:''}</p>
+      <p class="confessional-text">"${conf.text}"</p>
+      <p class="confessional-mood">Mood: ${emoji} ${conf.mood}</p>
+      <button class="primary" onclick="${btnAction}">${btnText}</button>
+    </div>`;
+}
+
+function nextConfessional(){G.confessionalIdx++;renderConfessional();}
+
+function goTribal(){
+  const ac=G.engine.getActiveCast();
+  G.voteResults=EliminationSystem.generateVotes(ac,G.relationships,G.immuneId);
+  G.voteReveals=EliminationSystem.generateVoteReveal(G.voteResults,G.cast);
+  G.voteRevealIdx=0;
+  const cards=G.voteReveals.map((v,i)=>`
+    <div class="vote-card" id="vote_${i}">
+      <div class="vote-face vote-back">?</div>
+      <div class="vote-face vote-front"><strong>${v.voterName}</strong><br>voted for<br><strong style="color:var(--primary)">${v.targetName}</strong></div>
+    </div>`).join('');
+  // Build initial tally display (empty)
+  const tallyTargets=[...new Set(G.voteReveals.map(v=>v.targetId))];
+  const tallyHTML=tallyTargets.map(tid=>{
+    const name=G.cast.find(c=>c.id===tid)?.name||'?';
+    return`<div class="tally-row"><span class="tally-name">${name}</span><div class="tally-bar"><div class="tally-fill" id="tally_${tid}" style="width:0%"></div></div><span class="tally-count" id="tallyCount_${tid}">0</span></div>`;
+  }).join('');
+  $('tribalPhase').innerHTML=`
+    <div class="tribal-council">
+      <h2>🔥 TRIBAL COUNCIL</h2>
+      ${G.immuneName?`<p style="color:var(--secondary)">🛡️ ${G.immuneName} has immunity and cannot be voted out.</p>`:''}
+      <p>The votes are in...</p>
+      <div class="vote-grid">${cards}</div>
+      <div class="vote-tally" id="voteTally">${tallyHTML}</div>
+      <button class="primary" id="revealVoteBtn" onclick="revealNextVote()">Reveal Next Vote</button>
+      <div id="eliminationFlash"></div>
+    </div>`;
+  showPhase('tribal');
+}
+
+function revealNextVote(){
+  if(G.voteRevealIdx>=G.voteReveals.length){showElimination();return;}
+  const reveal=G.voteReveals[G.voteRevealIdx];
+  const card=$('vote_'+G.voteRevealIdx);if(card)card.classList.add('flip');
+  // Update tally
+  const totalVotes=G.voteReveals.length;
+  const runningTally={};
+  for(let i=0;i<=G.voteRevealIdx;i++){const tid=G.voteReveals[i].targetId;runningTally[tid]=(runningTally[tid]||0)+1;}
+  Object.keys(runningTally).forEach(tid=>{
+    const fill=$('tally_'+tid);const count=$('tallyCount_'+tid);
+    if(fill)fill.style.width=Math.round((runningTally[tid]/totalVotes)*100)+'%';
+    if(count)count.textContent=runningTally[tid];
+  });
+  G.voteRevealIdx++;
+  if(G.voteRevealIdx>=G.voteReveals.length){
+    $('revealVoteBtn').textContent='See Elimination';
+    $('revealVoteBtn').onclick=showElimination;
+  }
+}
+
+function showElimination(){
+  const elimId=G.voteResults.eliminated;
+  const elim=G.cast.find(c=>c.id===elimId);if(!elim)return;
+  elim.eliminated=true;elim.eliminatedEpisode=G.currentEpisode;
+  // Track backstabs
+  G.voteResults.votes.forEach(v=>{
+    if(v.targetId===elimId){
+      const rel=G.relationships.getRelationship(v.voterId,elimId);
+      if(rel>20){const voter=G.cast.find(c=>c.id===v.voterId);if(voter)voter.backstabCount=(voter.backstabCount||0)+1;}
+    }
+  });
+  const exitQuote=EliminationSystem.generateExitInterview(elim,G.relationships,G.cast);
+  G.episodeEvents.push({description:`${elim.name} was eliminated`,participants:[elim.id]});
+  $('revealVoteBtn').classList.add('hidden');
+  const closeText=G.voteResults.wasClose?'<p style="color:var(--secondary);font-size:0.9rem">It was a close vote!</p>':'';
+  $('eliminationFlash').innerHTML=`
+    <div class="elimination-flash">
+      <h3>${elim.name} has been eliminated.</h3>
+      <p>${elim.archetype}</p>
+      ${closeText}
+      <p class="exit-quote">"${exitQuote}"</p>
+    </div>
+    <button class="primary" onclick="afterTribal()" style="margin-top:1rem">${G.engine.getActiveCast().length<=3?'Season Finale 🏆':'Next Episode'}</button>`;
+}
+
+function afterTribal(){
+  const ac=G.engine.getActiveCast();
+  if(ac.length<=3){goFinale();}
+  else{G.currentEpisode++;setupTitlePhase();}
+}
+
+function goFinale(){
+  const finale=SeasonFinale.generateFinale(G.cast,G.relationships,G.currentEpisode,G.peakDrama);
+  const w=finale.winner;
+  const supHTML=Object.entries(finale.superlatives).map(([label,c])=>{
+    if(!c)return'';
+    return`<div class="superlative-card"><strong>${label}:</strong> ${c.name} (${c.archetype})</div>`;
+  }).join('');
+  const summary=finale.summary;
+  $('finalePhase').innerHTML=`
+    <div class="finale-stage">
+      <h2 style="text-align:center">🏆 SEASON FINALE</h2>
+      ${w?`<div class="winner-card">
+        <div class="winner-avatar-big" style="background:${w.color}">${w.initial}</div>
+        <h2 style="margin:0.5rem 0 0;color:var(--secondary)">${w.name}</h2>
+        <p style="margin:0.3rem 0;text-transform:uppercase;letter-spacing:2px;color:var(--muted)">Winner of Bestie Island</p>
+        <p style="margin:0.3rem 0">${w.archetype}</p>
+        <p style="font-style:italic;color:var(--muted);margin-top:0.5rem">"${w.catchphrase}"</p>
+      </div>`:'<p>No winner could be determined. The island wins.</p>'}
+      <div class="stats-grid">
+        <div class="stat-card"><h4 style="margin:0 0 0.3rem;color:var(--secondary)">Episodes</h4><p style="margin:0">${summary.episodes}</p></div>
+        <div class="stat-card"><h4 style="margin:0 0 0.3rem;color:var(--secondary)">Alliances Formed</h4><p style="margin:0">${summary.alliances}</p></div>
+        <div class="stat-card"><h4 style="margin:0 0 0.3rem;color:var(--secondary)">Backstabs</h4><p style="margin:0">${summary.betrayals}</p></div>
+        <div class="stat-card"><h4 style="margin:0 0 0.3rem;color:var(--secondary)">Peak Drama</h4><p style="margin:0">${summary.peakDrama} / 100</p></div>
+        <div class="stat-card"><h4 style="margin:0 0 0.3rem;color:var(--secondary)">Coconut Mentions</h4><p style="margin:0">${summary.coconutMentions}</p></div>
+        <div class="stat-card"><h4 style="margin:0 0 0.3rem;color:var(--secondary)">Confessionals</h4><p style="margin:0">${G.totalConfessionals}</p></div>
+      </div>
+      <div class="superlatives">${supHTML}</div>
+      <div class="action-row">
+        <button class="primary" onclick="location.reload()">🔄 Play Again</button>
+        <button onclick="playWithNewNames()">🎭 New Cast</button>
+      </div>
+    </div>`;
+  showPhase('finale');
+}
+
+function playWithNewNames(){
+  const names=prompt('Enter names separated by commas (min 5):');
+  if(names){
+    const parsed=names.split(',').map(n=>n.trim()).filter(n=>n);
+    if(parsed.length>=5){window.location.href='game.html?names='+encodeURIComponent(parsed.join(','));}
+    else{alert('Need at least 5 names!');playWithNewNames();}
+  }
+}
+
+// ============================================================================
+// INITIALIZATION
+// ============================================================================
+(function init(){
+  const params=new URLSearchParams(window.location.search);
+  const namesParam=params.get('names');
+  let names;
+  if(namesParam){names=namesParam.split(',').map(n=>n.trim()).filter(n=>n);}
+  else{names=['Sarah','Mike','Dave','Jordan','Lisa','Kevin','Rachel','Tom'];}
+  if(names.length<5){
+    while(names.length<5){const extras=['Alex','Taylor','Morgan','Casey','Riley','Jamie','Drew','Quinn'];
+      names.push(extras[names.length%extras.length]);}
+  }
+  if(names.length>12)names=names.slice(0,12);
+  G.cast=generateCast(names);
+  G.relationships=new RelationshipMatrix(G.cast);
+  G.engine=new EpisodeEngine(G.cast,G.relationships);
+  G.dramaMeter=25+Math.floor(Math.random()*15);
+  G.peakDrama=G.dramaMeter;
+  setupTitlePhase();
+})();
+</script>
+</body>
+</html>

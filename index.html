@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bestie Island - The Reality TV Producer Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f0f23;
+            color: #e8e8e8;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .hero-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .palm-tree {
+            position: absolute;
+            font-size: 4rem;
+            animation: sway 4s ease-in-out infinite;
+        }
+
+        .palm-left {
+            left: 10%;
+            top: 20%;
+            animation-delay: 0s;
+        }
+
+        .palm-right {
+            right: 10%;
+            top: 15%;
+            animation-delay: 2s;
+        }
+
+        .waves {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: linear-gradient(45deg, #6bcb77, #4facfe);
+            opacity: 0.3;
+            animation: wave 6s ease-in-out infinite;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-2deg) translateY(0px); }
+            50% { transform: rotate(2deg) translateY(-5px); }
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: translateY(0px) scaleY(1); }
+            50% { transform: translateY(-10px) scaleY(1.1); }
+        }
+
+        .hero-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(3rem, 8vw, 8rem);
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.3);
+        }
+
+        .hero-tagline {
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            color: #e8e8e8;
+            margin-bottom: 3rem;
+            opacity: 0.9;
+            max-width: 600px;
+        }
+
+        /* Name Input Section */
+        .input-section {
+            padding: 4rem 2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .input-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .input-header {
+            font-family: 'Oswald', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: #ff6b6b;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .name-textarea {
+            width: 100%;
+            min-height: 200px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            color: #e8e8e8;
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            resize: vertical;
+            margin-bottom: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .name-textarea:focus {
+            outline: none;
+            border-color: #ff6b6b;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.2);
+        }
+
+        .name-textarea::placeholder {
+            color: rgba(232, 232, 232, 0.5);
+        }
+
+        .helper-text {
+            color: rgba(232, 232, 232, 0.7);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .pro-tip {
+            color: #ffd93d;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+
+        .start-button {
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            border: none;
+            border-radius: 50px;
+            padding: 1.2rem 3rem;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #0f0f23;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 0.05em;
+            animation: pulse 3s infinite;
+        }
+
+        .start-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+
+        .start-button:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(255, 107, 107, 0.6); }
+        }
+
+        .error-message {
+            color: #ff6b6b;
+            font-size: 1rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(255, 107, 107, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            display: none;
+        }
+
+        /* How It Works Section */
+        .how-it-works {
+            padding: 4rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .how-it-works h2 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #ffd93d;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+        }
+
+        .step {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .step:hover {
+            transform: translateY(-5px);
+        }
+
+        .step-emoji {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .step-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #6bcb77;
+        }
+
+        .step-desc {
+            color: rgba(232, 232, 232, 0.8);
+            line-height: 1.5;
+        }
+
+        /* Preview Section */
+        .preview-section {
+            padding: 4rem 2rem;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .preview-container {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .preview-header {
+            font-family: 'Oswald', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: #ff6b6b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .confessional-booth {
+            background: radial-gradient(circle at center, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.95) 100%);
+            border-radius: 20px;
+            padding: 3rem;
+            position: relative;
+            border: 2px solid rgba(255, 107, 107, 0.3);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .recording-indicator {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 12px;
+            height: 12px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .confessional-quote {
+            font-size: 1.3rem;
+            font-style: italic;
+            line-height: 1.6;
+            color: #e8e8e8;
+            margin-bottom: 1rem;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .confessional-quote.active {
+            opacity: 1;
+        }
+
+        .confessional-author {
+            color: #ffd93d;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* Footer */
+        .footer {
+            padding: 3rem 2rem;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .footer-tagline {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #ff6b6b;
+        }
+
+        .footer-credit {
+            color: rgba(232, 232, 232, 0.7);
+            margin-bottom: 1rem;
+        }
+
+        .footer-link {
+            color: #6bcb77;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-link:hover {
+            color: #ffd93d;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .hero {
+                padding: 1rem;
+            }
+
+            .input-card {
+                padding: 2rem;
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+            }
+
+            .confessional-booth {
+                padding: 2rem;
+            }
+
+            .palm-left {
+                left: 5%;
+                font-size: 3rem;
+            }
+
+            .palm-right {
+                right: 5%;
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-bg">
+            <div class="palm-tree palm-left">🌴</div>
+            <div class="palm-tree palm-right">🌴</div>
+            <div class="waves"></div>
+        </div>
+        <h1 class="hero-title">Bestie Island</h1>
+        <p class="hero-tagline">Paste your friends. Produce the drama. Ruin no actual friendships.</p>
+    </section>
+
+    <!-- Name Input Section -->
+    <section class="input-section">
+        <div class="input-card">
+            <h2 class="input-header">Cast Your Friends</h2>
+            <textarea 
+                class="name-textarea" 
+                id="friendNames" 
+                placeholder="Sarah&#10;Mike&#10;Dave&#10;Jordan&#10;Lisa&#10;Kevin&#10;Rachel&#10;Tom"></textarea>
+            <div class="helper-text">One name per line. Minimum 4 friends. Maximum 16.</div>
+            <div class="pro-tip">Pro tip: paste your LinkedIn connections, your group chat, your family... we won't judge.</div>
+            <button class="start-button" onclick="startSeason()">🌴 Start The Season</button>
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works">
+        <h2>How It Works</h2>
+        <div class="steps">
+            <div class="step">
+                <span class="step-emoji">📋</span>
+                <h3 class="step-title">Paste Names</h3>
+                <p class="step-desc">Drop in your friends, coworkers, or enemies</p>
+            </div>
+            <div class="step">
+                <span class="step-emoji">🎬</span>
+                <h3 class="step-title">Produce Drama</h3>
+                <p class="step-desc">Make behind-the-scenes decisions as the show's producer</p>
+            </div>
+            <div class="step">
+                <span class="step-emoji">🏝️</span>
+                <h3 class="step-title">Watch Chaos</h3>
+                <p class="step-desc">Challenges, confessionals, backstabs, and tears</p>
+            </div>
+            <div class="step">
+                <span class="step-emoji">🏆</span>
+                <h3 class="step-title">Crown a Winner</h3>
+                <p class="step-desc">Share the results. Tag your friends. Deny everything.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Preview Section -->
+    <section class="preview-section">
+        <div class="preview-container">
+            <h2 class="preview-header">What Your Friends Will Say In Confessional:</h2>
+            <div class="confessional-booth">
+                <div class="recording-indicator"></div>
+                <div class="confessional-quote active" id="quote1">
+                    "I didn't come here to make friends. I came here to destroy them."
+                </div>
+                <div class="confessional-author" id="author1">-- The Villain</div>
+                
+                <div class="confessional-quote" id="quote2">
+                    "Can't we all just share the immunity necklace?"
+                </div>
+                <div class="confessional-author" id="author2" style="display: none;">-- The Golden Retriever</div>
+                
+                <div class="confessional-quote" id="quote3">
+                    "I have a five-step plan. All five steps are betrayal."
+                </div>
+                <div class="confessional-author" id="author3" style="display: none;">-- The Schemer</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-tagline">Built for drama. Not for friendship.</div>
+        <div class="footer-credit">A silly game by Ashley Wolf</div>
+        <a href="https://github.com/ashleywolf/bestie-island" class="footer-link">View on GitHub</a>
+    </footer>
+
+    <script>
+        // Confessional quote rotation
+        let currentQuote = 1;
+        const quotes = [
+            { quote: '"I didn\'t come here to make friends. I came here to destroy them."', author: '-- The Villain' },
+            { quote: '"Can\'t we all just share the immunity necklace?"', author: '-- The Golden Retriever' },
+            { quote: '"I have a five-step plan. All five steps are betrayal."', author: '-- The Schemer' }
+        ];
+
+        function rotateQuotes() {
+            // Hide current quote
+            document.getElementById(`quote${currentQuote}`).classList.remove('active');
+            document.getElementById(`author${currentQuote}`).style.display = 'none';
+            
+            // Move to next quote
+            currentQuote = currentQuote === 3 ? 1 : currentQuote + 1;
+            
+            // Show new quote
+            setTimeout(() => {
+                document.getElementById(`quote${currentQuote}`).textContent = quotes[currentQuote - 1].quote;
+                document.getElementById(`author${currentQuote}`).textContent = quotes[currentQuote - 1].author;
+                document.getElementById(`quote${currentQuote}`).classList.add('active');
+                document.getElementById(`author${currentQuote}`).style.display = 'block';
+            }, 250);
+        }
+
+        // Start quote rotation
+        setInterval(rotateQuotes, 4000);
+
+        // Name validation and game start
+        function startSeason() {
+            const textarea = document.getElementById('friendNames');
+            const errorDiv = document.getElementById('errorMessage');
+            const names = textarea.value.trim().split('\n').map(name => name.trim()).filter(name => name !== '');
+            
+            // Hide previous error
+            errorDiv.style.display = 'none';
+            
+            // Validation
+            if (names.length === 0) {
+                showError("You can't have a reality show with no contestants. That's just a beach.");
+                return;
+            }
+            
+            if (names.length < 4) {
+                showError("You need at least 4 friends. We know that's a lot to ask.");
+                return;
+            }
+            
+            if (names.length > 16) {
+                showError("Whoa there! 16 friends max. We're not running a commune.");
+                return;
+            }
+            
+            // Check for duplicates
+            const uniqueNames = [...new Set(names)];
+            if (uniqueNames.length !== names.length) {
+                showError("Duplicate names detected. Each contestant needs their own dramatic arc.");
+                return;
+            }
+            
+            // Success! Redirect to game
+            const encodedNames = encodeURIComponent(names.join(','));
+            window.location.href = `game.html?names=${encodedNames}`;
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // Allow Enter key in textarea but Ctrl+Enter or Cmd+Enter to submit
+        document.getElementById('friendNames').addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                startSeason();
+            }
+        });
+
+        // Add some sparkle to the title on load
+        window.addEventListener('load', function() {
+            const title = document.querySelector('.hero-title');
+            title.style.animation = 'sway 2s ease-in-out';
+        });
+    </script>
+</body>
+</html>
