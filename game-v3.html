@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bestie Island - Season 3</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sky-top: #4facfe;
+            --sky-bottom: #00f2fe;
+            --ocean: #0099ff;
+            --sand: #f0e68c;
+            --night-overlay: rgba(0, 0, 40, 0.7);
+            --drama-color: #ff0055;
+            --ui-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
+            height: 100vh;
+            width: 100vw;
+            color: #333;
+        }
+
+        /* --- BACKGROUND LAYERS --- */
+        #scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            transition: filter 1s ease;
+        }
+
+        .sun {
+            position: absolute;
+            top: 5%;
+            right: 10%;
+            width: 80px;
+            height: 80px;
+            background: #ffd700;
+            border-radius: 50%;
+            box-shadow: 0 0 40px #ffaa00;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50px;
+            animation: drift linear infinite;
+        }
+
+        .ocean {
+            position: absolute;
+            bottom: 25%;
+            width: 200%;
+            height: 20%;
+            background: var(--ocean);
+            opacity: 0.8;
+            animation: wave 10s linear infinite alternate;
+            border-top: 5px solid rgba(255,255,255,0.3);
+        }
+
+        .beach {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background: var(--sand);
+            border-top: 10px solid #e0d67c;
+        }
+
+        .palm-tree {
+            position: absolute;
+            bottom: 20%;
+            z-index: 2;
+        }
+
+        .campfire {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 60px;
+            display: none; /* Toggled for Tribal */
+            z-index: 5;
+        }
+
+        .fire-glow {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ff4500 20%, transparent 70%);
+            animation: flicker 0.5s infinite alternate;
+            border-radius: 50%;
+        }
+
+        /* --- UI & LAYOUT --- */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: auto;
+        }
+
+        .drama-meter-container {
+            background: rgba(0,0,0,0.5);
+            padding: 8px;
+            border-radius: 20px;
+            width: 200px;
+        }
+
+        .meter-label { color: white; font-size: 12px; font-weight: bold; margin-bottom: 4px; display: block; text-align: center; }
+        
+        .meter-bar {
+            height: 12px;
+            background: #333;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffcc00, var(--drama-color));
+            width: 50%;
+            transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .week-badge {
+            background: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+            font-size: 1.2em;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            border: 2px solid #333;
+        }
+
+        /* --- SCREENS --- */
+        #game-stage {
+            position: absolute;
+            bottom: 5%;
+            left: 0;
+            width: 100%;
+            height: 70%;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 40px;
+            pointer-events: none; /* Let clicks pass to buttons */
+        }
+
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            background: rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+        .screen-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transform: translateY(20px);
+            animation: slideUp 0.5s forwards;
+            border: 3px solid #000;
+        }
+
+        h1, h2 { font-family: 'Oswald', sans-serif; margin: 0 0 16px 0; text-transform: uppercase; }
+        
+        .btn {
+            background: #ffcc00;
+            border: 3px solid #000;
+            padding: 12px 24px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.2em;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: transform 0.1s;
+            margin-top: 16px;
+            box-shadow: 4px 4px 0px #000;
+        }
+        .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px #000; }
+        .btn-red { background: #ff4d4d; color: white; }
+
+        /* --- CHARACTERS --- */
+        .character {
+            width: 80px;
+            height: 100px; /* SVG internal coord system mapping */
+            position: absolute; /* Positioned via JS */
+            bottom: 20%;
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3));
+            cursor: pointer;
+            z-index: 20;
+        }
+
+        .character svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        
+        .char-group { animation: bob 2s ease-in-out infinite; transform-origin: bottom center; }
+        
+        .char-label {
+            fill: white;
+            stroke: black;
+            stroke-width: 3px;
+            paint-order: stroke;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            text-anchor: middle;
+        }
+
+        /* --- SPEECH BUBBLES --- */
+        .bubble {
+            position: absolute;
+            background: white;
+            border: 2px solid black;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 14px;
+            max-width: 150px;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            margin-left: -6px;
+            border-width: 6px 6px 0;
+            border-style: solid;
+            border-color: black transparent;
+            display: block;
+            width: 0;
+        }
+        .bubble.visible { opacity: 1; transform: scale(1); }
+
+        /* --- CONFESSIONAL --- */
+        .confessional-overlay {
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.1),
+                rgba(0, 0, 0, 0.1) 1px,
+                transparent 1px,
+                transparent 2px
+            ), radial-gradient(#444, #111);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .confessional-frame {
+            border: 4px solid red;
+            padding: 20px;
+            width: 300px;
+            height: 300px;
+            position: relative;
+            background: url('data:image/svg+xml;utf8,<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="%23ddd"/><path d="M0 0 L100 100 M100 0 L0 100" stroke="%23ccc" stroke-width="2"/></svg>');
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .rec-dot {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 15px;
+            height: 15px;
+            background: red;
+            border-radius: 50%;
+            animation: flicker 1s infinite;
+        }
+        .rec-text {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: white;
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        .lower-third {
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px;
+            width: 100%;
+            margin-top: 10px;
+            text-align: center;
+            border-left: 5px solid var(--drama-color);
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes wave { from { transform: translateX(-5%); } to { transform: translateX(5%); } }
+        @keyframes drift { from { transform: translateX(-100px); } to { transform: translateX(100vw); } }
+        @keyframes flicker { 0% { opacity: 0.8; } 100% { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+        
+        .shaking { animation: shake 0.5s; }
+        .eliminated { filter: grayscale(100%); opacity: 0.5; transform: scale(0.9); }
+        .winner { transform: scale(2) translateY(-20px); z-index: 100; filter: drop-shadow(0 0 20px gold); }
+
+        /* --- PRODUCER CARDS --- */
+        .choices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            width: 100%;
+            margin-top: 16px;
+        }
+        .choice-card {
+            background: #f0f0f0;
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9em;
+        }
+        .choice-card:hover { background: #fff; transform: translateY(-5px); box-shadow: 0 5px 0 #333; }
+        .choice-card strong { display: block; margin-bottom: 4px; color: var(--drama-color); }
+
+        /* --- CONFETTI --- */
+        .confetti { position: absolute; width: 10px; height: 10px; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- SCENE LAYERS -->
+    <div id="scene">
+        <div class="sun"></div>
+        <div class="cloud" style="top: 10%; width: 120px; height: 40px; animation-duration: 25s;"></div>
+        <div class="cloud" style="top: 25%; width: 90px; height: 30px; animation-duration: 35s; animation-delay: -10s;"></div>
+        
+        <div class="ocean"></div>
+        
+        <!-- Palm Trees (SVG) -->
+        <svg class="palm-tree" style="left: -50px; height: 300px; width: 200px;" viewBox="0 0 100 150">
+            <path d="M50 150 Q60 100 50 50" stroke="#8B4513" stroke-width="12" fill="none" />
+            <path d="M50 50 Q10 10 30 70 M50 50 Q90 10 70 70 M50 50 Q30 0 10 40 M50 50 Q70 0 90 40" stroke="#228B22" stroke-width="8" fill="none"/>
+        </svg>
+        <svg class="palm-tree" style="right: -30px; height: 250px; width: 180px; transform: scaleX(-1);" viewBox="0 0 100 150">
+            <path d="M50 150 Q60 100 50 50" stroke="#8B4513" stroke-width="10" fill="none" />
+            <path d="M50 50 Q10 10 30 70 M50 50 Q90 10 70 70" stroke="#228B22" stroke-width="8" fill="none"/>
+        </svg>
+
+        <div class="beach"></div>
+        <div class="campfire">
+            <div class="fire-glow"></div>
+            <!-- Simple fire SVG -->
+            <svg viewBox="0 0 100 100" style="position: absolute; bottom: 0;">
+                <path d="M30 90 L50 40 L70 90 Z" fill="#ff4500"><animate attributeName="d" values="M30 90 L50 40 L70 90 Z;M30 90 L50 30 L70 90 Z;M30 90 L50 40 L70 90 Z" dur="0.2s" repeatCount="indefinite"/></path>
+                <path d="M40 90 L50 50 L60 90 Z" fill="#ffd700"><animate attributeName="d" values="M40 90 L50 50 L60 90 Z;M40 90 L50 60 L60 90 Z;M40 90 L50 50 L60 90 Z" dur="0.3s" repeatCount="indefinite"/></path>
+                <rect x="20" y="85" width="60" height="15" fill="#5c4033" rx="5" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- UI LAYER -->
+    <div id="ui-layer">
+        <div class="top-bar">
+            <div class="week-badge">Week <span id="week-num">1</span></div>
+            <div class="drama-meter-container">
+                <span class="meter-label">DRAMA METER</span>
+                <div class="meter-bar">
+                    <div id="drama-fill" class="meter-fill" style="width: 20%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME STAGE (Characters live here) -->
+    <div id="game-stage"></div>
+
+    <!-- SCREENS (Overlays) -->
+    <div id="title-screen" class="screen-overlay active">
+        <div class="card">
+            <h1 style="color: #ff0055; font-size: 3em;">BESTIE ISLAND</h1>
+            <p>10 Strangers. 1 Island. Zero Chill.</p>
+            <p style="font-size: 0.9em; color: #666;">You are the Producer. Make good TV.</p>
+            <button class="btn" onclick="game.start()">START SEASON</button>
+        </div>
+    </div>
+
+    <div id="producer-screen" class="screen-overlay">
+        <div class="card" style="width: 500px;">
+            <h2>Producer's Booth</h2>
+            <p>Ratings are dipping! Make a call, boss.</p>
+            <div class="choices-grid" id="producer-choices"></div>
+        </div>
+    </div>
+
+    <div id="challenge-screen" class="screen-overlay">
+        <div class="card">
+            <h2>Immunity Challenge</h2>
+            <h1 id="challenge-name" style="color: #0099ff;">COCONUT BOWLING</h1>
+            <div id="challenge-anim" style="height: 100px; margin: 20px 0;"></div>
+            <p>Winner gets immunity!</p>
+            <button class="btn" onclick="game.runChallenge()">COMPETE</button>
+        </div>
+    </div>
+
+    <div id="confessional-screen" class="screen-overlay confessional-overlay">
+        <div class="confessional-frame" id="confessional-view">
+            <div class="rec-dot"></div>
+            <div class="rec-text">REC</div>
+            <!-- Character SVG injected here -->
+        </div>
+        <div class="lower-third">
+            <strong id="conf-name" style="display:block; font-size: 1.2em;">NAME</strong>
+            <span id="conf-role" style="font-size: 0.8em; text-transform: uppercase; color: #aaa;">ARCHETYPE</span>
+            <div id="conf-quote" style="margin-top: 5px; font-style: italic;">"I didn't come here to make friends."</div>
+        </div>
+        <button class="btn" style="margin-top: 20px;" onclick="game.nextPhase()">CUT!</button>
+    </div>
+
+    <div id="tribal-screen" class="screen-overlay" style="background: rgba(0,0,20,0.8);">
+        <div class="card">
+            <h2 style="color: red;">Tribal Council</h2>
+            <p>Tonight, someone leaves the island.</p>
+            <div id="voting-results" style="margin: 20px 0; font-weight: bold; min-height: 24px;"></div>
+            <button id="vote-btn" class="btn btn-red" onclick="game.revealVote()">REVEAL VOTE</button>
+        </div>
+    </div>
+
+    <div id="finale-screen" class="screen-overlay">
+        <div class="card">
+            <h1>SEASON FINALE</h1>
+            <h2>The Winner Is...</h2>
+            <div id="winner-display" style="height: 150px; margin: 20px;"></div>
+            <button class="btn" onclick="location.reload()">NEW SEASON</button>
+        </div>
+    </div>
+
+<script>
+/* --- CONFIG & DATA --- */
+const ARCHETYPES = {
+    'Villain': { color: '#8B0000', hair: 'spiky', bg: 'dark' },
+    'Schemer': { color: '#4B0082', hair: 'bun', bg: 'dark' },
+    'Golden Retriever': { color: '#FFD700', hair: 'short', bg: 'light' },
+    'Crybaby': { color: '#87CEEB', hair: 'long', bg: 'light' },
+    'Wildcard': { color: '#FF1493', hair: 'crazy', bg: 'vibrant' },
+    'Chaos Goblin': { color: '#32CD32', hair: 'curly', bg: 'vibrant' },
+    'Flirt': { color: '#FF69B4', hair: 'wavy', bg: 'light' },
+    'Overachiever': { color: '#FF8C00', hair: 'pony', bg: 'vibrant' },
+    'Fan Favorite': { color: '#00CED1', hair: 'short', bg: 'light' },
+    'Floater': { color: '#A9A9A9', hair: 'plain', bg: 'light' }
+};
+
+const SKIN_TONES = ['#f8d9c6', '#f0cbb3', '#e2b396', '#d39976', '#a87656', '#7f533a', '#5c3a26', '#3b2219'];
+const HAIR_COLORS = ['#090806', '#2c222b', '#71635a', '#b7a69e', '#d6c4c2', '#f0e6e4', '#e6cea8', '#e5c8a8', '#a56b46', '#91553d', '#533d32', '#ff0000', '#00ff00', '#0000ff'];
+
+const CHALLENGES = [
+    "Competitive Napping", "Coconut Whispering", "Aggressive Complimenting", "Sand Castle Siege", 
+    "Palm Tree Pole Dance", "Crab Racing", "Sunburn Soothing", "Gossip Telephone", "Tiki Torch Relay"
+];
+
+const DRAMA_EVENTS = [
+    { text: "accused {t} of stealing their sunscreen!", effect: -15 },
+    { text: "secretly formed an alliance with {t}.", effect: 10 },
+    { text: "cried because {t} looked at them wrong.", effect: -5 },
+    { text: "threw {t}'s sandals into the ocean!", effect: -20 },
+    { text: "shared a coconut with {t}.", effect: 5 }
+];
+
+const QUOTES = {
+    'Villain': ["I'm not here to be liked.", "Pathetic.", "I'm running this island."],
+    'Schemer': ["Every move is calculated.", "They have no idea.", "Checkmate."],
+    'Golden Retriever': ["Best summer ever!", "I love everyone!", "Why are we fighting?"],
+    'Crybaby': ["It's just so hard...", "I miss my cat.", "Why me?"],
+    'Wildcard': ["CHAOS REIGNS!", "I licked a crab.", "What button does this do?"],
+    'Chaos Goblin': ["Hehehe...", "Burn it all down.", "Oops."],
+    'Flirt': ["Hey there...", "Is it hot or is it me?", "Wanna share a hammock?"],
+    'Overachiever': ["I gave 110%.", "Second place is first loser.", "I studied for this."],
+    'Fan Favorite': ["Thanks for the support!", "Be kind.", "Let's do this!"],
+    'Floater': ["I'm just vibing.", "Wait, who left?", "Whatever works."]
+};
+
+/* --- UTILS --- */
+function hashString(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    return Math.abs(hash);
+}
+
+function pick(arr, seed) { return arr[seed % arr.length]; }
+
+function createCharacterSVG(name, type, seed) {
+    const skin = pick(SKIN_TONES, seed);
+    const hairC = pick(HAIR_COLORS, seed + 1);
+    const shirt = ARCHETYPES[type].color;
+    const hairStyle = ARCHETYPES[type].hair;
+    
+    // Simple shape paths
+    const hairPaths = {
+        'short': `<path d="M25,30 Q40,10 55,30" stroke="${hairC}" stroke-width="25" stroke-linecap="round" fill="none"/>`,
+        'long': `<path d="M20,30 Q40,5 60,30 L65,70 L15,70 Z" fill="${hairC}"/>`,
+        'spiky': `<path d="M20,35 L30,15 L40,30 L50,10 L60,30 L70,20 L60,40" fill="${hairC}"/>`,
+        'bun': `<circle cx="40" cy="15" r="12" fill="${hairC}"/><path d="M25,30 Q40,15 55,30" stroke="${hairC}" stroke-width="20" fill="none"/>`,
+        'curly': `<circle cx="20" cy="30" r="10" fill="${hairC}"/><circle cx="60" cy="30" r="10" fill="${hairC}"/><circle cx="40" cy="20" r="12" fill="${hairC}"/>`,
+        'pony': `<path d="M25,30 Q40,15 55,30" stroke="${hairC}" stroke-width="20" fill="none"/><path d="M60,30 Q70,40 75,70" stroke="${hairC}" stroke-width="8" fill="none"/>`,
+        'wavy': `<path d="M20,30 Q30,60 20,80 M60,30 Q50,60 60,80" stroke="${hairC}" stroke-width="8" fill="none"/><path d="M25,30 Q40,10 55,30" stroke="${hairC}" stroke-width="20" fill="none"/>`,
+        'crazy': `<path d="M20,30 L10,10 M30,25 L30,5 M50,25 L50,5 M70,30 L80,10" stroke="${hairC}" stroke-width="5" />`,
+        'plain': `<path d="M25,30 Q40,15 55,30" stroke="${hairC}" stroke-width="20" fill="none"/>`
+    };
+
+    const hp = hairPaths[hairStyle] || hairPaths['short'];
+
+    return `
+    <svg viewBox="0 0 80 100" class="char-group">
+        <!-- Body -->
+        <path d="M25,60 L55,60 L60,95 L20,95 Z" fill="${shirt}" />
+        <path d="M20,95 L30,100 M60,95 L50,100" stroke="${skin}" stroke-width="4" />
+        <!-- Arms -->
+        <path d="M25,65 Q15,80 20,85" stroke="${skin}" stroke-width="5" fill="none" />
+        <path d="M55,65 Q65,80 60,85" stroke="${skin}" stroke-width="5" fill="none" />
+        <!-- Head -->
+        <circle cx="40" cy="35" r="22" fill="${skin}" />
+        <!-- Face -->
+        <circle cx="33" cy="35" r="2" fill="black" />
+        <circle cx="47" cy="35" r="2" fill="black" />
+        <path d="M36,42 Q40,45 44,42" stroke="black" stroke-width="1" fill="none" opacity="0.6"/>
+        <!-- Hair -->
+        ${hp}
+        <!-- Name Label -->
+        <text x="40" y="5" class="char-label">${name}</text>
+    </svg>`;
+}
+
+/* --- GAME ENGINE --- */
+const game = {
+    cast: [],
+    week: 1,
+    drama: 20,
+    eliminated: [],
+    stageEl: null,
+    
+    start: () => {
+        // Parse names
+        const params = new URLSearchParams(window.location.search);
+        let names = params.get('names') ? params.get('names').split(',') : 
+            ['Sarah', 'Mike', 'Dave', 'Jordan', 'Emily', 'Chris', 'Jessica', 'Tom', 'Ashley', 'Matt'];
+        
+        if (names.length < 5) names = names.concat(['Bot1', 'Bot2', 'Bot3', 'Bot4', 'Bot5']);
+        names = names.slice(0, 10); // Cap at 10
+
+        game.stageEl = document.getElementById('game-stage');
+        game.cast = names.map((n, i) => {
+            const seed = hashString(n);
+            const types = Object.keys(ARCHETYPES);
+            const type = pick(types, seed);
+            return {
+                id: i,
+                name: n,
+                type: type,
+                seed: seed,
+                relationships: {},
+                active: true,
+                pos: i * (100 / names.length) + 5
+            };
+        });
+
+        document.getElementById('title-screen').classList.remove('active');
+        game.renderCast();
+        game.producerPhase();
+    },
+
+    renderCast: () => {
+        game.stageEl.innerHTML = '';
+        game.cast.forEach(c => {
+            if (!c.active) return;
+            const el = document.createElement('div');
+            el.className = 'character';
+            el.style.left = c.pos + '%';
+            el.innerHTML = createCharacterSVG(c.name, c.type, c.seed);
+            el.id = `char-${c.id}`;
+            game.stageEl.appendChild(el);
+        });
+    },
+
+    setDrama: (val) => {
+        game.drama = Math.max(0, Math.min(100, game.drama + val));
+        document.getElementById('drama-fill').style.width = game.drama + '%';
+    },
+
+    showScreen: (id) => {
+        document.querySelectorAll('.screen-overlay').forEach(e => e.classList.remove('active'));
+        if(id) document.getElementById(id).classList.add('active');
+    },
+
+    // --- PHASES ---
+
+    producerPhase: () => {
+        document.getElementById('week-num').innerText = game.week;
+        const choices = [
+            { t: "Spread Rumor", d: 15, msg: "Tension is rising!" },
+            { t: "Free Pizza", d: -10, msg: "Everyone is happy." },
+            { t: "Force Cabin Switch", d: 25, msg: "Chaos ensues!" }
+        ];
+        
+        const html = choices.map(c => `
+            <div class="choice-card" onclick="game.handleProducer('${c.msg}', ${c.d})">
+                <strong>${c.t}</strong>
+                <span style="font-size:0.8em">${c.d > 0 ? '+' : ''}${c.d} Drama</span>
+            </div>
+        `).join('');
+        
+        document.getElementById('producer-choices').innerHTML = html;
+        game.showScreen('producer-screen');
+    },
+
+    handleProducer: (msg, dramaChange) => {
+        game.setDrama(dramaChange);
+        game.showScreen(null); // Hide UI
+        // Show reaction bubbles
+        game.cast.filter(c => c.active).forEach((c, i) => {
+            if (Math.random() > 0.5) game.bubble(c.id, dramaChange > 0 ? "Oh no!" : "Yay!", 1000 + i * 200);
+        });
+        setTimeout(() => game.challengePhase(), 3000);
+    },
+
+    challengePhase: () => {
+        const cName = pick(CHALLENGES, game.week + Date.now());
+        document.getElementById('challenge-name').innerText = cName.toUpperCase();
+        game.showScreen('challenge-screen');
+    },
+
+    runChallenge: () => {
+        game.showScreen(null);
+        // Animate jumping
+        const active = game.cast.filter(c => c.active);
+        active.forEach(c => {
+            const el = document.getElementById(`char-${c.id}`);
+            el.style.transition = "transform 0.2s";
+            const interval = setInterval(() => {
+                el.style.transform = `translateY(${Math.random() * -50}px)`;
+            }, 200);
+            setTimeout(() => { clearInterval(interval); el.style.transform = 'translateY(0)'; }, 2000);
+        });
+
+        setTimeout(() => {
+            const winner = active[Math.floor(Math.random() * active.length)];
+            game.bubble(winner.id, "I WON!", 0);
+            game.immunityId = winner.id;
+            // Visual cue for immunity
+            const badge = document.createElement('div');
+            badge.innerHTML = '👑';
+            badge.style.position = 'absolute'; badge.style.top = '-20px'; badge.style.left = '30px'; badge.style.fontSize = '30px';
+            document.getElementById(`char-${winner.id}`).appendChild(badge);
+            
+            setTimeout(() => game.dramaPhase(), 2000);
+        }, 2200);
+    },
+
+    dramaPhase: () => {
+        const active = game.cast.filter(c => c.active);
+        if (active.length < 2) return game.confessionalPhase();
+
+        // Pick 2 randos
+        const c1 = active[Math.floor(Math.random() * active.length)];
+        let c2 = active[Math.floor(Math.random() * active.length)];
+        while (c1 === c2) c2 = active[Math.floor(Math.random() * active.length)];
+
+        // Move them close
+        const el1 = document.getElementById(`char-${c1.id}`);
+        const el2 = document.getElementById(`char-${c2.id}`);
+        const originalLeft1 = el1.style.left;
+        const originalLeft2 = el2.style.left;
+
+        el1.style.left = '40%';
+        el2.style.left = '52%';
+        el1.style.zIndex = 50; el2.style.zIndex = 50;
+
+        setTimeout(() => {
+            const ev = pick(DRAMA_EVENTS, Date.now());
+            const text = ev.text.replace('{t}', c2.name);
+            game.bubble(c1.id, text, 0);
+            game.setDrama(ev.effect);
+
+            setTimeout(() => {
+                el1.style.left = originalLeft1;
+                el2.style.left = originalLeft2;
+                setTimeout(() => game.confessionalPhase(), 1000);
+            }, 2500);
+        }, 1000);
+    },
+
+    confessionalPhase: () => {
+        const active = game.cast.filter(c => c.active);
+        const speaker = active[Math.floor(Math.random() * active.length)];
+        
+        // Render confessional
+        const svg = createCharacterSVG(speaker.name, speaker.type, speaker.seed);
+        const container = document.getElementById('confessional-view');
+        // remove old svg but keep rec dot
+        const oldSvg = container.querySelector('svg');
+        if(oldSvg) oldSvg.remove();
+        
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = svg;
+        const svgEl = wrapper.firstElementChild;
+        svgEl.style.width = "180px"; svgEl.style.height = "220px"; svgEl.style.marginTop = "50px";
+        container.appendChild(svgEl);
+
+        document.getElementById('conf-name').innerText = speaker.name;
+        document.getElementById('conf-role').innerText = speaker.type;
+        
+        // Pick quote
+        const qs = QUOTES[speaker.type] || QUOTES['Floater'];
+        document.getElementById('conf-quote').innerText = `"${pick(qs, Date.now())}"`;
+
+        game.showScreen('confessional-screen');
+    },
+
+    nextPhase: () => {
+        game.tribalPhase();
+    },
+
+    tribalPhase: () => {
+        // Night mode
+        document.getElementById('scene').style.filter = "brightness(0.3)";
+        document.querySelector('.campfire').style.display = 'block';
+        
+        game.showScreen('tribal-screen');
+        document.getElementById('voting-results').innerHTML = "Casting votes...";
+        document.getElementById('vote-btn').style.display = 'inline-block';
+        game.votesRead = 0;
+        
+        // Logic: vote out non-immune
+        const active = game.cast.filter(c => c.active && c.id !== game.immunityId);
+        // Simple AI: vote randomly
+        game.victim = active[Math.floor(Math.random() * active.length)];
+    },
+
+    revealVote: () => {
+        const resEl = document.getElementById('voting-results');
+        game.votesRead++;
+        
+        if (game.votesRead < 4) {
+            resEl.innerText = `${game.victim.name}...`;
+        } else {
+            resEl.innerText = `The ${game.week}th person voted out is... ${game.victim.name}.`;
+            document.getElementById('vote-btn').style.display = 'none';
+            setTimeout(game.eliminateVictim, 2000);
+        }
+    },
+
+    eliminateVictim: () => {
+        game.victim.active = false;
+        game.eliminated.push(game.victim);
+        const el = document.getElementById(`char-${game.victim.id}`);
+        el.classList.add('eliminated');
+        game.bubble(game.victim.id, "You'll miss me!", 0);
+
+        setTimeout(() => {
+            // Restore day
+            document.getElementById('scene').style.filter = "brightness(1)";
+            document.querySelector('.campfire').style.display = 'none';
+            
+            // Check finale
+            const remaining = game.cast.filter(c => c.active).length;
+            if (remaining <= 3) {
+                game.finale();
+            } else {
+                game.week++;
+                game.showScreen(null);
+                game.renderCast(); // Redraw positions
+                game.producerPhase();
+            }
+        }, 3000);
+    },
+
+    finale: () => {
+        const active = game.cast.filter(c => c.active);
+        const winner = active[Math.floor(Math.random() * active.length)];
+        document.getElementById('winner-display').innerHTML = createCharacterSVG(winner.name, winner.type, winner.seed);
+        document.getElementById('winner-display').querySelector('svg').classList.add('winner');
+        
+        // Create confetti
+        for(let i=0; i<50; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random()*100 + 'vw';
+            c.style.background = `hsl(${Math.random()*360}, 100%, 50%)`;
+            c.style.animationDuration = (Math.random()*3+2)+'s';
+            c.style.top = -10 + 'px';
+            document.body.appendChild(c);
+        }
+        
+        game.showScreen('finale-screen');
+    },
+
+    bubble: (charId, text, delay) => {
+        setTimeout(() => {
+            const charEl = document.getElementById(`char-${charId}`);
+            if(!charEl) return;
+            const b = document.createElement('div');
+            b.className = 'bubble';
+            b.innerText = text;
+            b.style.bottom = '100px';
+            b.style.left = '-30px';
+            charEl.appendChild(b);
+            
+            // Animation
+            requestAnimationFrame(() => b.classList.add('visible'));
+            setTimeout(() => {
+                b.classList.remove('visible');
+                setTimeout(() => b.remove(), 300);
+            }, 2000);
+        }, delay);
+    }
+};
+
+// Initial render for bg test
+</script>
+</body>
+</html>
